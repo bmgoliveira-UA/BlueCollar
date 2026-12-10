@@ -13,7 +13,6 @@ final class Dispatch {
 
 
     public function run(string $method, string $path): void {
-    error_log("dispatch method=$method path=" . var_export($path, true));
 
     $split_URL = explode("/", $path);
 

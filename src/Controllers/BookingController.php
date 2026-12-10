@@ -25,7 +25,6 @@ final class BookingController
 
     public function processRequest(string $method, ?string $id): void
     {
-        error_log('booking/' . $id . ' actor=' . var_export(Session::userId(), true));
         // Every booking endpoint needs a logged-in user. Tokens will replace this for the APK.
         $actor = Session::userId();
 

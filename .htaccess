@@ -1,7 +1,14 @@
-DirectoryIndex /public/index.php
+DirectoryIndex public/index.php
+
+# Bloqueia .env, .git e ficheiros do composer
+<FilesMatch "^(\.|composer\.)">
+    Require all denied
+</FilesMatch>
+
+# Bloqueia as pastas privadas
+RedirectMatch 403 /(src|config|routes|vendor|storage|bin)(/|$)
 
 RewriteEngine On
-
 
 RewriteRule (^|/)index\.php - [L]
 RewriteCond %{REQUEST_FILENAME} !-f

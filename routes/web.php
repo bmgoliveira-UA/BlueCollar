@@ -14,13 +14,4 @@ return function (Router $router, PDO $pdo): void {
     $router->post('/login', fn() => $auth->login());
     $router->get('/home', fn() => $auth->home());
     $router->post('/logout', fn() => $auth->logout());
-
-    // Temporary diagnostic: remove it when you're done
-    $router->get('/whoami', function () {
-        header('Content-Type: application/json; charset=UTF-8');
-        echo json_encode([
-            'session' => session_id(),
-            'user_id' => \App\Support\Session::userId(),
-        ]);
-    });
 };

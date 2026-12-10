@@ -9,6 +9,7 @@ use App\Support\Csrf;
 use App\Support\Session;
 use App\Support\View;
 use DomainException;
+use App\Support\Url;
 
 final class AuthController
 {
@@ -50,7 +51,7 @@ final class AuthController
 
         Session::login($user->id);
 
-        header('Location: /home');
+        header('Location: ' . Url::to('/home'));
         exit;
     }
 
@@ -60,7 +61,7 @@ final class AuthController
         $userId = Session::userId();
 
         if ($userId === null) {
-            header('Location: /login');
+            header('Location: ' . Url::to('/login'));
             exit;
         }
 
@@ -80,7 +81,7 @@ final class AuthController
 
         Session::logout();
 
-        header('Location: /login');
+        header('Location: ' . Url::to('/login'));
         exit;
     }
 }

@@ -5,12 +5,16 @@ namespace App\Controllers;
 
 use App\Models\Professional;
 use App\Repository\ProfessionalGateway;
+use App\Services\ForbiddenException;
 use App\Services\ProfessionalService;
 use App\Support\Request;
+use App\Support\Session;
 use DomainException;
 
 final class ProfessionalController
 {
+    private const STATUSES = ['pendente', 'aprovado', 'rejeitado'];
+
     private ProfessionalService $professionals;
 
     // Dispatch builds this with the gateway only, as with the other controllers
@@ -39,18 +43,58 @@ final class ProfessionalController
     {
         switch ($method) {
             case 'GET':
-                $this->send(200, array_map(
-                    fn(Professional $p) => $this->toArray($p),
-                    $this->professionals->listApproved()
-                ));
+                $status = $_GET['status'] ?? null;
+
+                if ($status === null) {
+                    $this->send(200, array_map(
+                        fn(Professional $p) => $this->toArray($p),
+                        $this->professionals->listApproved()
+                    ));
+                    return;
+                }
+
+                // Listing by status (to review pending profiles) is for administrators
+                $actor = Session::userId();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
+                if (!is_string($status) || !in_array($status, self::STATUSES, true)) {
+                    $this->send(422, ['errors' => ['status must be pendente, aprovado or rejeitado']]);
+                    return;
+                }
+
+                try {
+                    $list = $this->professionals->listByStatus($actor, $status);
+                } catch (ForbiddenException $e) {
+                    $this->send(403, ['error' => $e->getMessage()]);
+                    return;
+                }
+
+                $this->send(200, array_map(fn(Professional $p) => $this->toArray($p), $list));
                 return;
 
             case 'POST':
-                $data   = Request::json();
-                $errors = $this->validate($data, true);
+                $actor = Session::userId();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
+                $data            = Request::json();
+                $data['user_id'] ??= $actor; // by default the profile is for the logged-in user
+                $errors          = $this->validate($data, true);
 
                 if ($errors !== []) {
                     $this->send(422, ['errors' => $errors]);
+                    return;
+                }
+
+                if ((int) $data['user_id'] !== $actor && !$this->professionals->isAdmin($actor)) {
+                    $this->send(403, ['error' => 'Só um administrador pode criar o perfil de outro utilizador.']);
                     return;
                 }
 
@@ -76,7 +120,8 @@ final class ProfessionalController
     // /professional/{user_id}
     private function processUnitRequest(string $method, int $userId): void
     {
-        $professional = $this->professionals->find($userId);
+        $actor        = Session::userId();
+        $professional = $this->professionals->findVisibleTo($userId, $actor);
 
         if ($professional === null) {
             $this->send(404, ['error' => 'NOT_FOUND']);
@@ -89,6 +134,11 @@ final class ProfessionalController
                 return;
 
             case 'POST':
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
                 $body   = Request::json(); // Dispatch already checked that 'action' exists
                 $action = $body['action'];
 
@@ -101,13 +151,33 @@ final class ProfessionalController
                     }
 
                     try {
-                        $updated = $this->professionals->update($userId, $body);
+                        $updated = $this->professionals->update($userId, $actor, $body);
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
                     } catch (DomainException $e) {
                         $this->send(422, ['error' => $e->getMessage()]);
                         return;
                     }
 
                     $this->send(200, $this->toArray($updated));
+                    return;
+                }
+
+                if ($action === 'approve' || $action === 'reject') {
+                    try {
+                        $decided = $action === 'approve'
+                            ? $this->professionals->approve($userId, $actor)
+                            : $this->professionals->reject($userId, $actor);
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
+                    } catch (DomainException $e) {
+                        $this->send(422, ['error' => $e->getMessage()]);
+                        return;
+                    }
+
+                    $this->send(200, $this->toArray($decided));
                     return;
                 }
 

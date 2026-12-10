@@ -20,9 +20,36 @@ final class ProfessionalService
         return $this->professionals->getApproved();
     }
 
+    /** @return Professional[] */
+    public function listByStatus(int $actorId, string $status): array
+    {
+        $this->requireAdmin($actorId);
+
+        return $this->professionals->getByStatus($status);
+    }
+
     public function find(int $userId): ?Professional
     {
         return $this->professionals->find($userId);
+    }
+
+    // Pending and rejected profiles are only visible to their owner and to administrators
+    public function findVisibleTo(int $userId, ?int $actorId): ?Professional
+    {
+        $professional = $this->professionals->find($userId);
+
+        if ($professional === null || $professional->verificationStatus === 'aprovado') {
+            return $professional;
+        }
+
+        return ($actorId !== null && ($actorId === $userId || $this->isAdmin($actorId)))
+            ? $professional
+            : null;
+    }
+
+    public function isAdmin(int $userId): bool
+    {
+        return $this->professionals->userRole($userId) === 'administrador';
     }
 
     public function create(int $userId, int $tradeId, string $city): Professional
@@ -37,8 +64,12 @@ final class ProfessionalService
     }
 
     // The user_id in $changes is ignored: a profile cannot change owner
-    public function update(int $userId, array $changes): Professional
+    public function update(int $userId, int $actorId, array $changes): Professional
     {
+        if ($actorId !== $userId && !$this->isAdmin($actorId)) {
+            throw new ForbiddenException('Só o próprio profissional ou um administrador pode alterar este perfil.');
+        }
+
         $current = $this->get($userId);
 
         $tradeId   = (int) ($changes['trade_id'] ?? $current->tradeId);
@@ -52,6 +83,47 @@ final class ProfessionalService
         }
 
         return $this->get($userId);
+    }
+
+    public function approve(int $userId, int $actorId): Professional
+    {
+        return $this->decide($userId, $actorId, 'aprovado');
+    }
+
+    public function reject(int $userId, int $actorId): Professional
+    {
+        return $this->decide($userId, $actorId, 'rejeitado');
+    }
+
+    // A decision is only taken once, while the profile is pending
+    private function decide(int $userId, int $actorId, string $to): Professional
+    {
+        $this->requireAdmin($actorId);
+
+        if ($userId === $actorId) {
+            throw new ForbiddenException('Não pode validar o seu próprio perfil.');
+        }
+
+        $current = $this->get($userId);
+
+        if ($current->verificationStatus !== 'pendente') {
+            throw new DomainException('Este perfil já foi avaliado.');
+        }
+
+        $rows = $this->professionals->setVerification($userId, 'pendente', $to, $actorId, gmdate('Y-m-d H:i:s'));
+
+        if ($rows !== 1) {
+            throw new DomainException('O perfil foi alterado entretanto. Tente novamente.');
+        }
+
+        return $this->get($userId);
+    }
+
+    private function requireAdmin(int $actorId): void
+    {
+        if (!$this->isAdmin($actorId)) {
+            throw new ForbiddenException('Só um administrador pode fazer isto.');
+        }
     }
 
     private function get(int $userId): Professional
