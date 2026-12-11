@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Repository\UserGateway;
 use DomainException;
+use PDOException;
 
 final class UserService
 {
@@ -29,7 +30,7 @@ final class UserService
     /** @return User[] */
     public function listAll(): array
     {
-        // TODO: restrict to administrators once the session identifies the caller
+        // Administrators only: UserController checks the caller before getting here
         return $this->users->getAll();
     }
 
@@ -63,15 +64,24 @@ final class UserService
             throw new DomainException('Esse email já está em uso.');
         }
 
-        $this->users->update($id, [
-            'name'        => $changes['name'] ?? $current->name,
-            'email'       => $email,
-            'nif'         => array_key_exists('nif', $changes) ? $changes['nif'] : $current->nif,
-            'legal_name'  => array_key_exists('legal_name', $changes) ? $changes['legal_name'] : $current->legalName,
-            'address'     => array_key_exists('address', $changes) ? $changes['address'] : $current->address,
-            'postal_code' => array_key_exists('postal_code', $changes) ? $changes['postal_code'] : $current->postalCode,
-            'city'        => array_key_exists('city', $changes) ? $changes['city'] : $current->city,
-        ]);
+        try {
+            $this->users->update($id, [
+                'name'        => $changes['name'] ?? $current->name,
+                'email'       => $email,
+                'nif'         => array_key_exists('nif', $changes) ? $changes['nif'] : $current->nif,
+                'legal_name'  => array_key_exists('legal_name', $changes) ? $changes['legal_name'] : $current->legalName,
+                'address'     => array_key_exists('address', $changes) ? $changes['address'] : $current->address,
+                'postal_code' => array_key_exists('postal_code', $changes) ? $changes['postal_code'] : $current->postalCode,
+                'city'        => array_key_exists('city', $changes) ? $changes['city'] : $current->city,
+            ]);
+        } catch (PDOException $e) {
+            // 23000: the table refused the value (for example, a NIF that already exists)
+            if ($e->getCode() === '23000') {
+                throw new DomainException('Já existe uma conta com estes dados.');
+            }
+
+            throw $e;
+        }
 
         return $this->get($id);
     }

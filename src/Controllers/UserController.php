@@ -8,9 +8,16 @@ use App\Repository\UserGateway;
 use App\Services\UserService;
 use DomainException;
 use App\Support\Request;
+use App\Support\Session;
 
 final class UserController
 {
+    // users.role of an administrator (same value ProfessionalService uses)
+    private const ADMIN_ROLE = 'administrador';
+
+    // Optional text fields: empty text clears the value (it is stored as NULL)
+    private const CLEARABLE = ['legal_name', 'nif', 'address', 'postal_code', 'city'];
+
     private UserService $users;
 
     // Dispatch builds every controller the same way: one gateway, nothing else
@@ -39,6 +46,19 @@ final class UserController
     {
         switch ($method) {
             case 'GET':
+                $actor = $this->actor();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
+                // The list shows every account: administrators only
+                if (!$this->isAdmin($actor)) {
+                    $this->send(403, ['error' => 'FORBIDDEN']);
+                    return;
+                }
+
                 $this->send(200, array_map(fn(User $u) => $this->toArray($u), $this->users->listAll()));
                 return;
 
@@ -69,6 +89,13 @@ final class UserController
     // /user/{id}
     private function processUnitRequest(string $method, int $id): void
     {
+        $actor = $this->actor();
+
+        if ($actor === null) {
+            $this->send(401, ['error' => 'UNAUTHENTICATED']);
+            return;
+        }
+
         $user = $this->users->find($id);
 
         if ($user === null) {
@@ -78,14 +105,21 @@ final class UserController
 
         switch ($method) {
             case 'GET':
-                $this->send(200, $this->toArray($user));
+                // Billing data is only sent to its owner
+                $this->send(200, $this->toArray($user, $actor === $id));
                 return;
 
             case 'POST':
-                $body   = Request::json();
+                $body   = $this->clearEmpty(Request::json());
                 $action = $body['action'] ?? '';
 
                 if ($action === 'update') {
+                    // Only the owner edits an account: to everyone else it does not exist
+                    if ($actor !== $id) {
+                        $this->send(404, ['error' => 'NOT_FOUND']);
+                        return;
+                    }
+
                     $errors = $this->validate($body, false);
 
                     if ($errors !== []) {
@@ -100,11 +134,17 @@ final class UserController
                         return;
                     }
 
-                    $this->send(200, $this->toArray($updated));
+                    $this->send(200, $this->toArray($updated, true));
                     return;
                 }
 
                 if ($action === 'deactivate') {
+                    // The owner or an administrator
+                    if ($actor !== $id && !$this->isAdmin($actor)) {
+                        $this->send(404, ['error' => 'NOT_FOUND']);
+                        return;
+                    }
+
                     $this->users->deactivate($id);
                     $this->send(200, ['ok' => true, 'message' => "utilizador $id desativado"]);
                     return;
@@ -140,6 +180,12 @@ final class UserController
             $errors[] = 'email must be a valid email address';
         }
 
+        foreach (self::CLEARABLE as $field) {
+            if (isset($data[$field]) && !is_string($data[$field])) {
+                $errors[] = "$field must be text";
+            }
+        }
+
         if (isset($data['nif']) && !preg_match('/^\d{9}$/', (string) $data['nif'])) {
             $errors[] = 'nif must have 9 digits';
         }
@@ -152,10 +198,37 @@ final class UserController
     }
 
 
-    // The JSON shape is decided here. Billing data stays out until auth decides who may see it.
-    private function toArray(User $u): array
+    // Empty text in the optional fields means "clear it": it becomes null.
+    // If nif is UNIQUE, two empty strings would clash, while any number of nulls is fine.
+    private function clearEmpty(array $data): array
     {
-        return [
+        foreach (self::CLEARABLE as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $text         = trim($data[$field]);
+                $data[$field] = $text === '' ? null : $text;
+            }
+        }
+
+        return $data;
+    }
+
+    // The id of the logged-in user, or null when there is no valid session or token
+    private function actor(): ?int
+    {
+        $id = Session::userId();
+
+        return $id === null ? null : (int) $id;
+    }
+
+    private function isAdmin(int $actor): bool
+    {
+        return $this->users->find($actor)?->role === self::ADMIN_ROLE;
+    }
+
+    // The JSON shape is decided here. Billing data goes only to its owner ($withBilling).
+    private function toArray(User $u, bool $withBilling = false): array
+    {
+        $data = [
             'id'     => $u->id,
             'name'   => $u->name,
             'email'  => $u->email,
@@ -163,6 +236,15 @@ final class UserController
             'active' => $u->isActive,
             'city'   => $u->city,
         ];
+
+        if ($withBilling) {
+            $data['legal_name']  = $u->legalName;
+            $data['nif']         = $u->nif;
+            $data['address']     = $u->address;
+            $data['postal_code'] = $u->postalCode;
+        }
+
+        return $data;
     }
 
     private function notAllowed(string $allow): void
