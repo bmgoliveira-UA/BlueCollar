@@ -85,6 +85,24 @@ final class ProfessionalService
         return $this->get($userId);
     }
 
+    // Só o próprio profissional aprovado muda a indicação de urgências
+    public function setEmergency(int $userId, int $actorId, bool $available): Professional
+    {
+        if ($actorId !== $userId) {
+            throw new ForbiddenException('Só o próprio profissional pode alterar a disponibilidade para urgências.');
+        }
+
+        $current = $this->get($userId);
+
+        if ($current->verificationStatus !== 'aprovado') {
+            throw new DomainException('Só profissionais aprovados podem indicar disponibilidade para urgências.');
+        }
+
+        $this->professionals->setEmergency($userId, $available);
+
+        return $this->get($userId);
+    }
+
     public function approve(int $userId, int $actorId): Professional
     {
         return $this->decide($userId, $actorId, 'aprovado');

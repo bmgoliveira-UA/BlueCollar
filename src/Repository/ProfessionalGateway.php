@@ -9,7 +9,7 @@ use PDO;
 final class ProfessionalGateway
 {
     private const COLUMNS = 'user_id, trade_id, city, certificate_file, verification_status,
-                             verified_at, verified_by, vat_exempt';
+                             verified_at, verified_by, vat_exempt, emergency_available';
 
     public function __construct(private PDO $pdo) {}
 
@@ -63,7 +63,21 @@ final class ProfessionalGateway
         return $stmt->rowCount();
     }
 
-        /** @return Professional[] */
+    // Só muda a indicação de urgências do próprio profissional
+    public function setEmergency(int $userId, bool $available): int
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE professionals SET emergency_available = :value WHERE user_id = :user_id'
+        );
+        $stmt->execute([
+            'value'   => (int) $available,
+            'user_id' => $userId,
+        ]);
+
+        return $stmt->rowCount();
+    }
+
+    /** @return Professional[] */
     public function getByStatus(string $status): array
     {
         $stmt = $this->pdo->prepare(
@@ -115,6 +129,7 @@ final class ProfessionalGateway
             $row['verified_at'],
             $row['verified_by'] === null ? null : (int) $row['verified_by'],
             (bool) $row['vat_exempt'],
+            (bool) $row['emergency_available'],
         );
     }
 }

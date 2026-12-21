@@ -1,0 +1,2143 @@
+/* ==========================================================================
+   BLUE COLLAR · public/css/app.css
+   Folha de estilos única, usada por todas as páginas PHP.
+   Herda o estilo da app (cores bc_ da app) e adapta-o à web: mobile first,
+   valores em variáveis, foco visível e contraste WCAG AA.
+
+   Organização: primeiro o que todas as páginas usam (tokens, base e
+   componentes), depois uma secção por página, e no fim os utilitários e os
+   ajustes globais. Para mudar uma página, procura a secção com o nome dela.
+   A ordem conta: as secções das páginas vêm depois dos componentes, para
+   poderem ajustá-los (por exemplo, .prof-card por cima de .card).
+
+   ÍNDICE
+   ----------------------------------------------------------------------
+   BASE
+    1. Tokens               Cores, espaços, raios, sombras, tipografia e tamanhos
+    2. Base                 Reset, elementos HTML por defeito, foco e seleção
+    3. Tipografia           Títulos, texto de apoio, ligações e cores de texto
+    4. Layout               Contentor, grelhas, pilhas e cabeçalho de página
+
+   COMPONENTES (usados em várias páginas)
+    5. Botões               .btn e variantes primary, secondary, ghost e danger
+    6. Formulários          Campos, rótulos, ajuda, erros e linhas de botões
+    7. Cartões              .card, cabeçalhos, rodapés, pessoas e estatísticas
+    8. Estados              .badge, .notice e .empty
+    9. Tabelas              .table-wrap e .table
+   10. Diálogos             <dialog> para confirmações e formulários rápidos
+   11. Notificações         .toast para confirmar ações
+   12. Conversa             Conversa com o assistente e cartão de proposta
+
+   PÁGINAS
+   13. Todas as páginas     Cabeçalho, navegação e estrutura da página
+   14. Entrar e Criar conta /login e /register
+   15. Explorar             /explore
+   16. Pedir marcação       /book
+   17. Marcações            /bookings
+   18. Agenda               /schedule
+   19. Perfil               /profile
+   20. Administração        /admin
+
+   GLOBAL
+   21. Utilitários          Classes de apoio (texto, margens, ocultar)
+   22. Responsivo           Ajustes para telemóvel e ecrãs grandes
+   23. Movimento            Respeitar a preferência de movimento reduzido
+
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. TOKENS
+   Variáveis usadas em todo o ficheiro. Para mudar o tema, altera só aqui.
+   As cores bc_ vêm da app (fundo, primária, campos, texto escuro e muted).
+   As restantes são de estado ou de contraste.
+   Contraste sobre o fundo: branco ~17:1, muted ~8:1, link ~6,7:1.
+   Branco sobre o azul primário ~5:1. Placeholder sobre campo ~5,3:1.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* Cores base */
+  --bc-background: #1c1c1c;          /* bc_background */
+  --bc-surface: #262626;             /* cartões e painéis */
+  --bc-surface-2: #303030;           /* cabeçalhos de tabela, chips inativos */
+  --bc-border: #3a3a3a;              /* contornos discretos */
+  --bc-text: #ffffff;                /* bc_white */
+  --bc-muted: #b3b3b3;               /* bc_muted: texto secundário */
+  --bc-primary: #2563eb;             /* bc_primary: botões, com texto branco */
+  --bc-primary-hover: #1d4ed8;
+  --bc-primary-soft: rgba(37, 99, 235, 0.18);
+  --bc-link: #60a5fa;                /* azul claro para texto sobre fundo escuro */
+  --bc-field: #d9d9d9;               /* bc_field: fundo dos campos */
+  --bc-field-hover: #cccccc;
+  --bc-text-dark: #1c1c1e;           /* bc_text_dark: texto sobre campos */
+  --bc-placeholder: #555555;         /* versão de bc_text_hint com contraste AA */
+
+  /* Estados */
+  --bc-success: #4ade80;
+  --bc-success-soft: rgba(74, 222, 128, 0.14);
+  --bc-warning: #fbbf24;
+  --bc-warning-soft: rgba(251, 191, 36, 0.14);
+  --bc-danger: #f87171;
+  --bc-danger-soft: rgba(248, 113, 113, 0.14);
+
+  /* Espaços (escala de 4px) */
+  --bc-space-1: 0.25rem;
+  --bc-space-2: 0.5rem;
+  --bc-space-3: 0.75rem;
+  --bc-space-4: 1rem;
+  --bc-space-5: 1.5rem;
+  --bc-space-6: 2rem;
+  --bc-space-7: 3rem;
+
+  /* Raios e sombras */
+  --bc-radius-sm: 8px;
+  --bc-radius: 12px;
+  --bc-radius-lg: 16px;
+  --bc-radius-pill: 999px;
+  --bc-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --bc-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+
+  /* Tipografia */
+  --bc-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bc-text-sm: 0.875rem;
+  --bc-text-base: 1rem;
+  --bc-text-lg: 1.125rem;
+  --bc-text-xl: clamp(1.375rem, 1.1rem + 1vw, 1.75rem);
+  --bc-text-2xl: clamp(1.75rem, 1.3rem + 2vw, 2.25rem);
+
+  /* Dimensões e movimento */
+  --bc-container: 1100px;
+  --bc-touch: 44px;                  /* área mínima de toque */
+  --bc-transition: 150ms ease;
+}
+
+
+/* ==========================================================================
+   2. BASE
+   Reset mínimo, valores por defeito dos elementos HTML, foco visível para
+   navegação por teclado e cor da seleção de texto.
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bc-background);
+  color: var(--bc-text);
+  font-family: var(--bc-font);
+  font-size: var(--bc-text-base);
+  line-height: 1.5;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bc-link);
+  outline-offset: 2px;
+}
+
+/* Ligações, botões e campos: contorno mais fino */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #60A5FA;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--bc-primary);
+  color: #ffffff;
+}
+
+
+/* ==========================================================================
+   3. TIPOGRAFIA
+   Escala de títulos com tamanhos fluidos (clamp) e textos de apoio.
+   Classes de cor: .text-muted, .text-success, .text-danger, .text-small,
+   .text-price (valores monetários com números alinhados).
+   ========================================================================== */
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 var(--bc-space-3);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: var(--bc-text-2xl);
+}
+
+h2 {
+  font-size: var(--bc-text-xl);
+}
+
+h3 {
+  font-size: var(--bc-text-lg);
+}
+
+p {
+  margin: 0 0 var(--bc-space-3);
+}
+
+a {
+  color: var(--bc-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.text-muted {
+  color: var(--bc-muted);
+}
+
+.text-small {
+  font-size: var(--bc-text-sm);
+}
+
+.text-success {
+  color: var(--bc-success);
+}
+
+.text-danger {
+  color: var(--bc-danger);
+}
+
+.text-price {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================================================
+   4. LAYOUT
+   .container limita a largura e dá margens laterais.
+   .grid cria colunas: 1 no telemóvel, 2 ou 3 em ecrãs maiores (ver abaixo).
+   .stack põe espaço entre blocos verticais. .cluster alinha itens em linha.
+   .page-header é o título da página, com botões à direita.
+   ========================================================================== */
+.container {
+  width: min(100% - 2rem, var(--bc-container));
+  margin-inline: auto;
+  padding-block: var(--bc-space-5) var(--bc-space-7);
+}
+
+.grid {
+  display: grid;
+  gap: var(--bc-space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stack > * + * {
+  margin-top: var(--bc-space-4);
+}
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bc-space-2);
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--bc-space-3);
+  margin-bottom: var(--bc-space-5);
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--bc-muted);
+}
+
+@media (min-width: 40rem) {
+  .grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 60rem) {
+  .grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
+/* ==========================================================================
+   5. BOTÕES
+   .btn é a base. Variantes:
+   --primary   ação principal (fundo azul, texto branco)
+   --secondary ação alternativa sobre fundo claro
+   --ghost     ação secundária com contorno
+   --danger    recusar, cancelar, apagar
+   --small     listas densas. --block ocupa a largura toda.
+   Altura mínima de 44px para toque (36px na versão small).
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bc-space-2);
+  min-height: var(--bc-touch);
+  padding: 0 var(--bc-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--bc-radius);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--bc-transition), border-color var(--bc-transition), transform var(--bc-transition);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn--primary {
+  background: var(--bc-primary);
+  color: #ffffff;
+}
+
+.btn--primary:hover {
+  background: var(--bc-primary-hover);
+}
+
+.btn--secondary {
+  background: var(--bc-field);
+  color: var(--bc-text-dark);
+}
+
+.btn--secondary:hover {
+  background: var(--bc-field-hover);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--bc-border);
+  color: var(--bc-text);
+}
+
+.btn--ghost:hover {
+  background: var(--bc-surface);
+}
+
+.btn--danger {
+  background: transparent;
+  border-color: var(--bc-danger);
+  color: var(--bc-danger);
+}
+
+.btn--danger:hover {
+  background: var(--bc-danger-soft);
+}
+
+.btn--small {
+  min-height: 36px;
+  padding: 0 var(--bc-space-3);
+  font-size: var(--bc-text-sm);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+
+/* ==========================================================================
+   6. FORMULÁRIOS
+   Campos com fundo bc_field (como na app) e texto escuro.
+   .field agrupa rótulo, campo, ajuda e erro. .form empilha os campos.
+   .row-inline põe campos lado a lado (ex.: filtros) e empilha no telemóvel.
+   .form__actions é a linha de botões no fim de um formulário.
+   Erro: aria-invalid="true" no campo e .field-error logo abaixo.
+   ========================================================================== */
+.form {
+  display: grid;
+  gap: var(--bc-space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--bc-space-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--bc-text-sm);
+  font-weight: 600;
+  color: var(--bc-muted);
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  min-height: var(--bc-touch);
+  padding: var(--bc-space-2) var(--bc-space-3);
+  border: 2px solid transparent;
+  border-radius: var(--bc-radius);
+  background: var(--bc-field);
+  color: var(--bc-text-dark);
+  transition: border-color var(--bc-transition), box-shadow var(--bc-transition);
+}
+
+.textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--bc-placeholder);
+  opacity: 1;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--bc-primary);
+  box-shadow: 0 0 0 3px var(--bc-primary-soft);
+}
+
+.input[aria-invalid="true"],
+.select[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: var(--bc-danger);
+}
+
+.input:disabled,
+.select:disabled,
+.textarea:disabled {
+  opacity: 0.6;
+}
+
+.help {
+  margin: 0;
+  font-size: var(--bc-text-sm);
+  color: var(--bc-muted);
+}
+
+.field-error {
+  margin: 0;
+  font-size: var(--bc-text-sm);
+  color: var(--bc-danger);
+}
+
+.row-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--bc-space-3);
+}
+
+.row-inline > .field {
+  flex: 1 1 100%;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-2);
+  min-height: var(--bc-touch);
+  font-size: var(--bc-text-sm);
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--bc-primary);
+}
+
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+
+/* ==========================================================================
+   7. CARTÕES
+   .card é o bloco base de conteúdo (perfis, marcações, painéis).
+   .card__header alinha título e estado. .card__footer guarda as ações.
+   .person mostra avatar e nome. .stat mostra um número com legenda.
+   As páginas ajustam o cartão com uma classe própria (.prof-card, .booking-card).
+   ========================================================================== */
+.card {
+  min-width: 0;
+  padding: var(--bc-space-4);
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  box-shadow: var(--bc-shadow);
+}
+
+@media (min-width: 40rem) {
+  .card {
+    padding: var(--bc-space-5);
+  }
+}
+
+.card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bc-space-2);
+  margin-bottom: var(--bc-space-3);
+}
+
+.card__title {
+  margin: 0;
+  font-size: var(--bc-text-lg);
+}
+
+.card__meta {
+  margin: 0;
+  font-size: var(--bc-text-sm);
+  color: var(--bc-muted);
+}
+
+.card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bc-space-2);
+  margin-top: var(--bc-space-4);
+  padding-top: var(--bc-space-4);
+  border-top: 1px solid var(--bc-border);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-3);
+  min-width: 0;
+}
+
+.person__name {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bc-primary-soft);
+  color: var(--bc-link);
+  font-weight: 700;
+}
+
+.stat__value {
+  font-size: var(--bc-text-2xl);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat__label {
+  margin-top: var(--bc-space-1);
+  font-size: var(--bc-text-sm);
+  color: var(--bc-muted);
+}
+
+
+/* ==========================================================================
+   8. ESTADOS
+   .badge é uma etiqueta em forma de pílula, com contorno da cor do texto.
+   Modificadores de cor: --info, --success, --warning ou --danger.
+   .notice é um aviso dentro da página. A versão --success tem fundo verde
+   e contorno completo; as outras têm só a margem esquerda colorida.
+   .empty mostra listas sem resultados.
+   ========================================================================== */
+.badge {
+  display: inline-block;
+  align-items: center;
+  min-height: 26px;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--bc-surface-2);
+  color: var(--bc-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--info {
+  background: var(--bc-primary-soft);
+  color: var(--bc-link);
+}
+
+.badge--success {
+  background: var(--bc-success-soft);
+  color: var(--bc-success);
+}
+
+.badge--warning {
+  background: var(--bc-warning-soft);
+  color: var(--bc-warning);
+}
+
+.badge--danger {
+  background: var(--bc-danger-soft);
+  color: var(--bc-danger);
+}
+
+.notice {
+  margin-bottom: var(--bc-space-4);
+  padding: var(--bc-space-3) var(--bc-space-4);
+  border: 1px solid var(--bc-border);
+  border-left-width: 4px;
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface);
+}
+
+.notice p:last-child {
+  margin-bottom: 0;
+}
+
+.notice--info {
+  border-left-color: var(--bc-primary);
+}
+
+.notice--success {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid #4ADE80;
+  border-radius: 0.5rem;
+  background: rgba(74, 222, 128, 0.12);
+  color: #FFFFFF;
+}
+
+.notice--warning {
+  border-left-color: var(--bc-warning);
+}
+
+.notice--danger {
+  border-left-color: var(--bc-danger);
+}
+
+.empty {
+  padding: var(--bc-space-6) var(--bc-space-4);
+  border: 1px dashed var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  text-align: center;
+  color: var(--bc-muted);
+}
+
+.empty h3 {
+  color: var(--bc-text);
+}
+
+.empty p:last-child {
+  margin-bottom: 0;
+}
+
+
+/* ==========================================================================
+   9. TABELAS
+   .table-wrap dá scroll horizontal no telemóvel sem partir a página.
+   .num alinha números à direita. .actions guarda os botões.
+   ========================================================================== */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+}
+
+.table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--bc-space-3);
+  border-bottom: 1px solid var(--bc-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th {
+  background: var(--bc-surface-2);
+  font-size: var(--bc-text-sm);
+  font-weight: 600;
+  color: var(--bc-muted);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table .actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+
+/* ==========================================================================
+   10. DIÁLOGOS
+   <dialog class="dialog"> usa o elemento nativo, com foco e tecla Esc
+   incluídos. O conteúdo vai em .dialog__body e os botões em .dialog__footer.
+   Não defino display: o elemento fica escondido até ter o atributo open.
+   ========================================================================== */
+.dialog {
+  width: min(100% - 2rem, 480px);
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+  color: var(--bc-text);
+  box-shadow: var(--bc-shadow-lg);
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.dialog__body {
+  padding: var(--bc-space-5);
+}
+
+.dialog__body h2 {
+  font-size: var(--bc-text-lg);
+}
+
+.dialog__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--bc-space-2);
+  padding: 0 var(--bc-space-5) var(--bc-space-5);
+}
+
+
+/* ==========================================================================
+   11. NOTIFICAÇÕES
+   .toasts é o contentor fixo no canto inferior direito. Cada .toast mostra
+   o resultado de uma ação, com --success ou --danger. No HTML usa role="status".
+   ========================================================================== */
+.toasts {
+  position: fixed;
+  right: var(--bc-space-4);
+  bottom: var(--bc-space-4);
+  z-index: 50;
+  display: grid;
+  gap: var(--bc-space-2);
+  width: min(100% - 2rem, 360px);
+}
+
+.toast {
+  padding: var(--bc-space-3) var(--bc-space-4);
+  border-left: 4px solid var(--bc-primary);
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface-2);
+  box-shadow: var(--bc-shadow);
+  font-size: var(--bc-text-sm);
+  animation: toast-in 200ms ease-out;
+}
+
+.toast--success {
+  border-left-color: var(--bc-success);
+}
+
+.toast--danger {
+  border-left-color: var(--bc-danger);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+
+/* ==========================================================================
+   12. CONVERSA
+   Conversa com o assistente de IA (ainda sem página na web).
+   .chat é a área de conversa (role="log" no HTML, para os leitores de ecrã).
+   As bolhas são .msg--user (direita) e .msg--assistant (esquerda).
+   .proposal é o cartão de horário proposto, com o botão de confirmar.
+   .chat-form é a linha de escrita, junto ao fundo.
+   ========================================================================== */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-3);
+  height: min(68vh, 640px);
+  min-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--bc-space-4);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+}
+
+.msg {
+  max-width: min(85%, 520px);
+  padding: var(--bc-space-2) var(--bc-space-3);
+  border-radius: var(--bc-radius-lg);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.msg p:last-child {
+  margin-bottom: 0;
+}
+
+.msg--user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: var(--bc-primary);
+  color: #ffffff;
+}
+
+.msg--assistant {
+  align-self: flex-start;
+  border-bottom-left-radius: 4px;
+  background: var(--bc-surface-2);
+  color: var(--bc-text);
+}
+
+.msg__time {
+  display: block;
+  margin-top: var(--bc-space-1);
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.proposal {
+  margin-top: var(--bc-space-3);
+  padding: var(--bc-space-3);
+  border: 1px solid var(--bc-primary);
+  border-radius: var(--bc-radius);
+  background: var(--bc-primary-soft);
+}
+
+.proposal__title {
+  margin: 0 0 var(--bc-space-1);
+  font-weight: 700;
+}
+
+.proposal__meta {
+  margin: 0 0 var(--bc-space-3);
+  font-size: var(--bc-text-sm);
+  color: var(--bc-muted);
+}
+
+.chat-form {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--bc-space-2);
+  margin-top: var(--bc-space-3);
+}
+
+.chat-form .textarea {
+  min-height: var(--bc-touch);
+  max-height: 160px;
+  resize: none;
+}
+
+.chat-form .btn {
+  flex-shrink: 0;
+}
+
+
+/* ==========================================================================
+   13. TODAS AS PÁGINAS
+   Cabeçalho (resources/views/components/header.php), navegação e estrutura
+   da página (.page, título e subtítulo). O item ativo do menu usa
+   aria-current="page", para leitores de ecrã e para o estilo.
+   .topbar, .nav e .brand são a versão anterior do cabeçalho.
+   ========================================================================== */
+.site-header {
+  background: var(--bc-background);
+  border-bottom: 1px solid #3A3A3A;
+}
+
+.site-header__inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.site-header__logo {
+  display: block;
+  height: 2.25rem;
+  width: auto;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.site-nav a {
+  color: #FFFFFF;
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.site-nav a:hover {
+  text-decoration: underline;
+}
+
+.site-nav a[aria-current="page"] {
+  border-bottom-color: var(--bc-primary);
+}
+
+.site-nav__logout {
+  font: inherit;
+  color: #FFFFFF;
+  background: none;
+  border: 1px solid #B3B3B3;
+  border-radius: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  cursor: pointer;
+}
+
+.site-nav__logout:hover {
+  border-color: #FFFFFF;
+}
+
+.page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.page__title {
+  margin: 0 0 0.25rem;
+}
+
+.page__subtitle {
+  margin: 0 0 1.5rem;
+  color: #B3B3B3;
+}
+
+/* Versão anterior do cabeçalho */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bc-background);
+  border-bottom: 1px solid var(--bc-border);
+}
+
+.topbar__inner {
+  width: min(100% - 2rem, var(--bc-container));
+  min-height: 64px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bc-space-3);
+}
+
+.brand {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--bc-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand span {
+  color: var(--bc-link);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-1);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--bc-touch);
+  padding: 0 var(--bc-space-3);
+  border-radius: var(--bc-radius-pill);
+  color: var(--bc-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--bc-transition), color var(--bc-transition);
+}
+
+.nav a:hover {
+  color: var(--bc-text);
+  background: var(--bc-surface);
+}
+
+.nav a[aria-current="page"] {
+  color: #ffffff;
+  background: var(--bc-primary);
+}
+
+
+/* ==========================================================================
+   14. ENTRAR E CRIAR CONTA (/login e /register)
+   Ecrã centrado, com um cartão estreito. Em ecrãs grandes divide-se em dois:
+   o formulário à esquerda e uma apresentação à direita (.auth-split).
+   .tabs são os separadores "Entrar" e "Criar conta" (links com aria-current).
+   ========================================================================== */
+.auth {
+  display: grid;
+  place-items: center;
+  padding: var(--bc-space-5) 0;
+}
+
+.auth__card {
+  width: min(100%, 420px);
+}
+
+.auth__title {
+  margin-bottom: var(--bc-space-1);
+  text-align: center;
+}
+
+.auth__subtitle {
+  margin-bottom: var(--bc-space-5);
+  text-align: center;
+  color: var(--bc-muted);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bc-space-1);
+  margin-bottom: var(--bc-space-5);
+  padding: var(--bc-space-1);
+  border-radius: var(--bc-radius-pill);
+  background: var(--bc-surface-2);
+}
+
+.tabs a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: var(--bc-radius-pill);
+  color: var(--bc-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  background: var(--bc-primary);
+  color: #ffffff;
+}
+
+.auth-split {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-split__form {
+  display: grid;
+  place-items: center;
+  padding: var(--bc-space-6) var(--bc-space-4);
+}
+
+.auth-split__showcase {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .auth-split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+
+  .auth-split__showcase {
+    display: grid;
+    place-items: center;
+    padding: var(--bc-space-7);
+    border-left: 1px solid var(--bc-border);
+    background:
+      radial-gradient(circle at 20% 20%, var(--bc-primary-soft), transparent 55%),
+      var(--bc-surface);
+  }
+}
+
+.auth-split__intro {
+  max-width: 440px;
+}
+
+.auth-split__eyebrow {
+  margin-bottom: var(--bc-space-2);
+  font-size: var(--bc-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bc-link);
+}
+
+.auth-split__intro h2 {
+  font-size: var(--bc-text-2xl);
+}
+
+.auth__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bc-space-2);
+  margin-bottom: var(--bc-space-5);
+}
+
+.logo-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--bc-radius);
+  background: var(--bc-primary);
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.logo-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.logo-name span {
+  color: var(--bc-link);
+}
+
+.auth__logo-img {
+  height: 64px;
+  width: auto;
+}
+
+
+/* ==========================================================================
+   15. EXPLORAR (/explore)
+   Filtros (ofício e texto), grelha de cartões de profissionais
+   (1, 2 ou 3 colunas), média das avaliações e etiqueta de urgências.
+   .chips são filtros em pílula (links com aria-current ou botões com
+   aria-pressed). No telemóvel deslizam na horizontal.
+   ========================================================================== */
+.explorar__filtros {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .explorar__filtros {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+.chips {
+  display: flex;
+  gap: var(--bc-space-2);
+  padding-bottom: var(--bc-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 var(--bc-space-4);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-pill);
+  background: transparent;
+  color: var(--bc-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--bc-transition), border-color var(--bc-transition);
+}
+
+.chip:hover {
+  background: var(--bc-surface);
+}
+
+.chip[aria-current="true"],
+.chip[aria-pressed="true"] {
+  background: var(--bc-primary);
+  border-color: var(--bc-primary);
+  color: #ffffff;
+}
+
+.prof-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (min-width: 40rem) {
+  .prof-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 60rem) {
+  .prof-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.prof-card {
+  background: #2B2B2B;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.prof-card__name {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.prof-card__trade {
+  margin: 0 0 0.25rem;
+  color: #60A5FA;
+  font-weight: 600;
+}
+
+.prof-card__city {
+  margin: 0;
+}
+
+.prof-card .btn {
+  margin-top: 0.75rem;
+}
+
+/* Média das avaliações: "★ 4,5 · 12 avaliações" ou "Sem avaliações" */
+.prof-card__rating {
+  margin: 0.25rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.prof-card__rating.text-muted {
+  font-weight: 400;
+}
+
+.prof-card__rating .rating-stars {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.rating {
+  color: var(--bc-warning);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Etiqueta "Urgências" */
+.prof-card__badges {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.badge--urgencia {
+  color: var(--bc-warning);
+}
+
+
+/* ==========================================================================
+   16. PEDIR MARCAÇÃO (/book?professional=ID)
+   Lista de horários livres: cada horário é um rádio dentro de um label
+   (.slot-option, ou .slot na versão em grelha). O estilo do escolhido muda
+   com :has(), sem JavaScript.
+   ========================================================================== */
+.slot-fieldset {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.slot-fieldset legend {
+  margin-bottom: 0.5rem;
+}
+
+.slot-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: #2B2B2B;
+  border: 1px solid #3A3A3A;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+}
+
+.slot-option:has(input:checked) {
+  border-color: #2563EB;
+}
+
+.slot-option input {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: #2563EB;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--bc-space-2);
+}
+
+.slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--bc-touch);
+  padding: var(--bc-space-2);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface-2);
+  font-size: var(--bc-text-sm);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.slot input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slot:has(input:checked) {
+  border-color: var(--bc-primary);
+  background: var(--bc-primary-soft);
+  color: var(--bc-text);
+}
+
+.slot:has(input:focus-visible) {
+  outline: 3px solid var(--bc-link);
+  outline-offset: 2px;
+}
+
+.slot:has(input:disabled) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Botão dentro do aviso de marcação enviada */
+.notice--success .btn {
+  margin-top: 0.75rem;
+}
+
+
+/* ==========================================================================
+   17. MARCAÇÕES (/bookings)
+   Botão "Trabalhos concluídos" (separa o histórico das restantes),
+   um cartão por marcação com a cor do estado na margem esquerda,
+   ações (aceitar, recusar, cancelar, concluir), orçamento e avaliação.
+   ========================================================================== */
+
+/* Botão "Trabalhos concluídos": as mesmas cores dos separadores de Entrar e
+   Criar conta (.tabs). Desligado: fundo neutro e texto muted. Ligado
+   (aria-pressed="true"): fundo azul primário e texto branco. */
+.bookings-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bc-space-2);
+  margin-bottom: var(--bc-space-4);
+}
+
+.filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bc-space-1);
+  min-height: 40px;
+  padding: 0 var(--bc-space-4);
+  border: 0;
+  border-radius: var(--bc-radius-pill);
+  background: var(--bc-surface-2);
+  color: var(--bc-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--bc-transition), color var(--bc-transition);
+}
+
+.filter-toggle:hover {
+  color: var(--bc-text);
+}
+
+.filter-toggle[aria-pressed="true"] {
+  background: var(--bc-primary);
+  color: #ffffff;
+}
+
+/* Número de marcações, ao lado do nome do estado */
+.filter-toggle__count {
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* Lista e cartão */
+.booking-list {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.booking-card {
+  background: #2B2B2B;
+  border-radius: 0.75rem;
+  border-left: 4px solid #3A3A3A;
+  padding: 1.25rem;
+}
+
+.booking-card--pendente {
+  border-left-color: #FBBF24;
+}
+
+.booking-card--aceite {
+  border-left-color: #4ADE80;
+}
+
+.booking-card--recusada,
+.booking-card--cancelada {
+  border-left-color: #F87171;
+}
+
+.booking-card--concluida {
+  border-left-color: #60A5FA;
+}
+
+.booking-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.booking-card__title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.booking-card__who,
+.booking-card__when,
+.booking-card__description,
+.booking-card__reason {
+  margin: 0 0 0.25rem;
+}
+
+.booking-status {
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+.booking-status--pendente {
+  color: #FBBF24;
+}
+
+.booking-status--aceite {
+  color: #4ADE80;
+}
+
+.booking-status--recusada,
+.booking-status--cancelada {
+  color: #F87171;
+}
+
+.booking-status--concluida {
+  color: #60A5FA;
+}
+
+/* Ações: botões diretos e caixas que abrem um formulário (<details>) */
+.booking-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.booking-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.booking-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.booking-action {
+  display: grid;
+  gap: 0.5rem;
+  width: min(100%, 28rem);
+  margin-top: 0.75rem;
+}
+
+/* Versão anterior do cartão (metadados e ações em linha) */
+.booking__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bc-space-1) var(--bc-space-4);
+  margin: 0;
+  font-size: var(--bc-text-sm);
+  color: var(--bc-muted);
+}
+
+.booking__meta strong {
+  color: var(--bc-text);
+  font-weight: 600;
+}
+
+.booking__description {
+  margin: var(--bc-space-3) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.booking__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bc-space-2);
+  margin-top: var(--bc-space-4);
+}
+
+.booking__actions form {
+  margin: 0;
+}
+
+/* Orçamento */
+.booking-quote {
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface-2);
+}
+
+.booking-quote__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.booking-quote__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.booking-quote__amount {
+  margin: 0 0 0.25rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.booking-quote__description {
+  margin: 0 0 0.25rem;
+  white-space: pre-line;
+}
+
+.booking-quote__valid {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.booking-quote .booking-card__actions {
+  margin-top: 0.75rem;
+}
+
+.booking-quote .booking-disclosure {
+  margin-top: 0.75rem;
+}
+
+.quote-status {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.quote-status--enviado {
+  background: rgba(37, 99, 235, 0.18);
+  color: #93B4F5;
+}
+
+.quote-status--aceite {
+  background: rgba(22, 163, 74, 0.18);
+  color: #86EFAC;
+}
+
+.quote-status--recusado {
+  background: rgba(220, 38, 38, 0.18);
+  color: #FCA5A5;
+}
+
+.quote-status--expirado {
+  background: rgba(255, 255, 255, 0.08);
+  color: #A3A3A3;
+}
+
+.booking-action--quote {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.booking-action--quote textarea.input {
+  resize: vertical;
+  min-height: 4.5rem;
+}
+
+.booking-action--quote .btn {
+  justify-self: start;
+}
+
+/* Avaliação */
+.booking-review {
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface-2);
+}
+
+.booking-review__title {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.booking-review__comment {
+  margin: 0.5rem 0 0;
+  white-space: pre-line;
+}
+
+.rating-stars {
+  color: #FBBF24;
+  font-size: 1.125rem;
+  letter-spacing: 0.1em;
+}
+
+.booking-action--review {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.booking-action--review textarea.input {
+  resize: vertical;
+  min-height: 4.5rem;
+}
+
+.booking-action--review .btn {
+  justify-self: start;
+}
+
+
+/* ==========================================================================
+   18. AGENDA (/schedule)
+   Urgências (caixa de seleção), horário semanal, horários pontuais e lista
+   dos próximos horários. A cor da margem esquerda indica o tipo:
+   verde disponível, vermelho bloqueado. .schedule-source diz se o horário
+   é pontual ou vem do horário semanal.
+   ========================================================================== */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--bc-primary);
+}
+
+.schedule-list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.schedule-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  background: #2B2B2B;
+  border-radius: 0.75rem;
+  border-left: 4px solid #3A3A3A;
+  padding: 1rem 1.25rem;
+}
+
+.schedule-item--disponivel {
+  border-left-color: #4ADE80;
+}
+
+.schedule-item--bloqueado {
+  border-left-color: #F87171;
+}
+
+.schedule-item__when {
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.schedule-item--past .schedule-item__when {
+  color: #B3B3B3;
+}
+
+.schedule-type {
+  font-size: 0.875rem;
+}
+
+.schedule-type--disponivel {
+  color: #4ADE80;
+}
+
+.schedule-type--bloqueado {
+  color: #F87171;
+}
+
+.schedule-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.schedule-source {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--bc-muted);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--bc-muted);
+}
+
+/* Versão anterior das linhas de horário (.slot-row) */
+.slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bc-space-2);
+  padding: var(--bc-space-3);
+  border-left: 4px solid var(--bc-border);
+  border-radius: var(--bc-radius-sm);
+  background: var(--bc-surface-2);
+}
+
+.slot-row--free {
+  border-left-color: var(--bc-success);
+}
+
+.slot-row--booked {
+  border-left-color: var(--bc-primary);
+}
+
+.slot-row--off {
+  border-left-color: var(--bc-danger);
+}
+
+.slot-row__time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================================================
+   19. PERFIL (/profile)
+   Secções de dados da conta e de faturação, com a lista de dados
+   (.profile-data: rótulo e valor lado a lado a partir de 640px).
+   ========================================================================== */
+.profile-section {
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.profile-section__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.profile-section__title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.profile-section__header .profile-section__title {
+  margin: 0;
+}
+
+.profile-data {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .profile-data {
+    grid-template-columns: 12rem 1fr;
+    column-gap: 1rem;
+  }
+}
+
+.profile-data dt {
+  color: #B3B3B3;
+}
+
+.profile-data dd {
+  margin: 0 0 0.75rem;
+}
+
+
+/* ==========================================================================
+   20. ADMINISTRAÇÃO (/admin)
+   Profissionais (filtro por estado, aprovar e rejeitar) e especialidades
+   (adicionar, renomear e apagar).
+   ========================================================================== */
+.admin-section {
+  margin-bottom: 1.5rem;
+}
+
+.admin-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.admin-section__title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+.admin-section__head .admin-section__title {
+  margin-bottom: 0;
+}
+
+.admin-filter {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 12rem;
+}
+
+.admin-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.admin-item__title {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.admin-item__detail {
+  margin: 0 0 0.25rem;
+  color: var(--bc-muted);
+}
+
+.admin-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.verification-status {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.verification-status--pendente {
+  background: rgba(234, 179, 8, 0.18);
+  color: #FDE68A;
+}
+
+.verification-status--aprovado {
+  background: rgba(22, 163, 74, 0.18);
+  color: #86EFAC;
+}
+
+.verification-status--rejeitado {
+  background: rgba(220, 38, 38, 0.18);
+  color: #FCA5A5;
+}
+
+.admin-trade-form {
+  margin-bottom: 1rem;
+}
+
+.admin-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-inline .input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.admin-trade {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--bc-border);
+}
+
+.admin-trade:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+
+/* ==========================================================================
+   21. UTILITÁRIOS
+   Classes pequenas de apoio, para ajustes finos. O resto vem dos componentes.
+   .visually-hidden esconde texto só para leitores de ecrã.
+   [hidden] tem de ganhar sempre, por isso leva !important.
+   ========================================================================== */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.flex-between {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bc-space-2);
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.mt-0 {
+  margin-top: 0;
+}
+
+.mt-3 {
+  margin-top: var(--bc-space-3);
+}
+
+.mt-4 {
+  margin-top: var(--bc-space-4);
+}
+
+.mt-5 {
+  margin-top: var(--bc-space-5);
+}
+
+.mb-0 {
+  margin-bottom: 0;
+}
+
+.mb-4 {
+  margin-bottom: var(--bc-space-4);
+}
+
+
+/* ==========================================================================
+   22. RESPONSIVO
+   Base: telemóvel (mobile first). Os ajustes gerais por tamanho ficam aqui;
+   os de uma página ficam na secção dessa página.
+   Breakpoints: 40rem (640px) e 60rem (960px).
+   ========================================================================== */
+@media (max-width: 39.99rem) {
+  .brand {
+    font-size: 1rem;
+  }
+
+  .page-header > .btn {
+    width: 100%;
+  }
+
+  .msg {
+    max-width: 90%;
+  }
+
+  .table-wrap {
+    border-radius: var(--bc-radius);
+  }
+}
+
+@media (min-width: 40rem) {
+  .row-inline > .field {
+    flex-basis: 220px;
+  }
+}
+
+
+/* ==========================================================================
+   23. MOVIMENTO
+   Quem pede movimento reduzido nas definições do sistema não vê animações.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

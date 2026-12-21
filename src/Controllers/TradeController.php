@@ -5,10 +5,14 @@ namespace App\Controllers;
 
 use App\Models\Trade;
 use App\Repository\TradeGateway;
+use App\Services\ForbiddenException;
 use App\Services\TradeService;
 use App\Support\Request;
+use App\Support\Session;
 use DomainException;
 
+// GET is public (Explorar and the professional sign-up list the trades).
+// POST (create, update, delete) needs a login (401) and an administrator (403).
 final class TradeController
 {
     private TradeService $trades;
@@ -43,6 +47,13 @@ final class TradeController
                 return;
 
             case 'POST':
+                $actor = Session::userId();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
                 $data   = Request::json();
                 $errors = $this->validate($data);
 
@@ -52,7 +63,10 @@ final class TradeController
                 }
 
                 try {
-                    $trade = $this->trades->create(trim($data['name']));
+                    $trade = $this->trades->create($actor, trim($data['name']));
+                } catch (ForbiddenException $e) {
+                    $this->send(403, ['error' => $e->getMessage()]);
+                    return;
                 } catch (DomainException $e) {
                     $this->send(422, ['error' => $e->getMessage()]);
                     return;
@@ -82,6 +96,13 @@ final class TradeController
                 return;
 
             case 'POST':
+                $actor = Session::userId();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
                 $body   = Request::json(); // Dispatch already checked that 'action' exists
                 $action = $body['action'];
 
@@ -94,7 +115,10 @@ final class TradeController
                     }
 
                     try {
-                        $updated = $this->trades->rename($id, trim($body['name']));
+                        $updated = $this->trades->rename($actor, $id, trim($body['name']));
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
                     } catch (DomainException $e) {
                         $this->send(422, ['error' => $e->getMessage()]);
                         return;
@@ -106,7 +130,11 @@ final class TradeController
 
                 if ($action === 'delete') {
                     try {
-                        $this->trades->delete($id);
+                        $this->trades->delete($actor, $id);
+                    } catch (ForbiddenException $e) {
+                        // ForbiddenException extends DomainException, so it has to be caught first
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
                     } catch (DomainException $e) {
                         $this->send(409, ['error' => 'IN_USE', 'message' => $e->getMessage()]);
                         return;

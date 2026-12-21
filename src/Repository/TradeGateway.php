@@ -36,6 +36,16 @@ final class TradeGateway
         return $id === false ? null : (int) $id;
     }
 
+    // Role of an active user, or null if the user does not exist or is inactive (same query as ProfessionalGateway)
+    public function userRole(int $userId): ?string
+    {
+        $stmt = $this->pdo->prepare('SELECT role FROM users WHERE id = :id AND is_active = 1');
+        $stmt->execute(['id' => $userId]);
+        $role = $stmt->fetchColumn();
+
+        return $role === false ? null : (string) $role;
+    }
+
     public function create(string $name): int
     {
         $stmt = $this->pdo->prepare('INSERT INTO trades (name) VALUES (:name)');

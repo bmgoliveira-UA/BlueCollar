@@ -14,5 +14,7 @@ final class Professional
         public readonly ?string $verifiedAt,
         public readonly ?int $verifiedBy,
         public readonly bool $vatExempt,
+        // Indicação do profissional: disponível para urgências
+        public readonly bool $emergencyAvailable = false,
     ) {}
 }

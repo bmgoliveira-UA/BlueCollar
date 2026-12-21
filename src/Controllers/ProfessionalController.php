@@ -164,6 +164,26 @@ final class ProfessionalController
                     return;
                 }
 
+                if ($action === 'emergency') {
+                    if (!is_bool($body['emergency_available'] ?? null)) {
+                        $this->send(422, ['errors' => ['emergency_available must be true or false']]);
+                        return;
+                    }
+
+                    try {
+                        $updated = $this->professionals->setEmergency($userId, $actor, $body['emergency_available']);
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
+                    } catch (DomainException $e) {
+                        $this->send(422, ['error' => $e->getMessage()]);
+                        return;
+                    }
+
+                    $this->send(200, $this->toArray($updated));
+                    return;
+                }
+
                 if ($action === 'approve' || $action === 'reject') {
                     try {
                         $decided = $action === 'approve'
@@ -241,6 +261,7 @@ final class ProfessionalController
             'city'                => $p->city,
             'verification_status' => $p->verificationStatus,
             'vat_exempt'          => $p->vatExempt,
+            'emergency_available' => $p->emergencyAvailable,
         ];
     }
 

@@ -5,11 +5,15 @@ namespace App\Controllers;
 
 use App\Models\Timeslot;
 use App\Repository\TimeslotGateway;
+use App\Services\ForbiddenException;
 use App\Services\TimeslotService;
 use App\Support\Request;
+use App\Support\Session;
 use App\Support\Time;
 use DomainException;
 
+// /timeslot. Ler é público (os clientes precisam dos horários livres).
+// Criar, alterar e apagar exige sessão, e só o dono da agenda (profissional aprovado) pode fazê-lo.
 final class TimeslotController
 {
     private TimeslotService $slots;
@@ -52,6 +56,13 @@ final class TimeslotController
                 return;
 
             case 'POST':
+                $actor = Session::userId();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
                 $data   = Request::json();
                 $errors = $this->validate($data, true);
 
@@ -62,11 +73,15 @@ final class TimeslotController
 
                 try {
                     $slot = $this->slots->create(
+                        $actor,
                         (int) $data['professional_id'],
                         Time::toUtc($data['starts_at']),
                         Time::toUtc($data['ends_at']),
                         $data['type'] ?? 'disponivel',
                     );
+                } catch (ForbiddenException $e) {
+                    $this->send(403, ['error' => $e->getMessage()]);
+                    return;
                 } catch (DomainException $e) {
                     $this->send(422, ['error' => $e->getMessage()]);
                     return;
@@ -96,6 +111,13 @@ final class TimeslotController
                 return;
 
             case 'POST':
+                $actor = Session::userId();
+
+                if ($actor === null) {
+                    $this->send(401, ['error' => 'UNAUTHENTICATED']);
+                    return;
+                }
+
                 $body   = Request::json(); // Dispatch already checked that 'action' exists
                 $action = $body['action'];
 
@@ -120,7 +142,10 @@ final class TimeslotController
                     }
 
                     try {
-                        $updated = $this->slots->update($id, $changes);
+                        $updated = $this->slots->update($actor, $id, $changes);
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
                     } catch (DomainException $e) {
                         $this->send(422, ['error' => $e->getMessage()]);
                         return;
@@ -132,7 +157,10 @@ final class TimeslotController
 
                 if ($action === 'delete') {
                     try {
-                        $this->slots->delete($id);
+                        $this->slots->delete($actor, $id);
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
                     } catch (DomainException $e) {
                         $this->send(422, ['error' => $e->getMessage()]);
                         return;
@@ -197,6 +225,8 @@ final class TimeslotController
             'starts_at'       => Time::toLocal($t->startsAt),
             'ends_at'         => Time::toLocal($t->endsAt),
             'type'            => $t->type,
+            // null = horário pontual; número = criado pela regra semanal com este id
+            'rule_id'         => $t->ruleId,
         ];
     }
 

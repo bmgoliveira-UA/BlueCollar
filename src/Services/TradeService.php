@@ -10,12 +10,15 @@ use PDOException;
 
 final class TradeService
 {
+    // users.role of an administrator (same value ProfessionalService and UserController use)
+    private const ADMIN_ROLE = 'administrador';
+
     public function __construct(private TradeGateway $trades) {}
 
+    // Public list: Explorar and the professional sign-up need it
     /** @return Trade[] */
     public function listAll(): array
     {
-        // TODO: restrict to administrators once the session identifies the caller
         return $this->trades->getAll();
     }
 
@@ -24,15 +27,17 @@ final class TradeService
         return $this->trades->find($id);
     }
 
-    public function create(string $name): Trade
+    public function create(int $actorId, string $name): Trade
     {
+        $this->requireAdmin($actorId);
         $this->assertNameFree($name);
 
         return $this->get($this->trades->create($name));
     }
 
-    public function rename(int $id, string $name): Trade
+    public function rename(int $actorId, int $id, string $name): Trade
     {
+        $this->requireAdmin($actorId);
         $this->get($id);
         $this->assertNameFree($name, $id);
 
@@ -41,8 +46,9 @@ final class TradeService
         return $this->get($id);
     }
 
-    public function delete(int $id): void
+    public function delete(int $actorId, int $id): void
     {
+        $this->requireAdmin($actorId);
         $this->get($id);
 
         try {
@@ -55,6 +61,14 @@ final class TradeService
             }
 
             throw $e;
+        }
+    }
+
+    // Only an active administrator changes the list of trades
+    private function requireAdmin(int $actorId): void
+    {
+        if ($this->trades->userRole($actorId) !== self::ADMIN_ROLE) {
+            throw new ForbiddenException('Só um administrador pode gerir especialidades.');
         }
     }
 

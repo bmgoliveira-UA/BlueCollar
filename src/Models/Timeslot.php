@@ -11,5 +11,7 @@ final class Timeslot
         public readonly string $startsAt,
         public readonly string $endsAt,
         public readonly string $type,
+        // Preenchido quando o horário foi criado por uma regra semanal; null se for pontual
+        public readonly ?int $ruleId = null,
     ) {}
 }

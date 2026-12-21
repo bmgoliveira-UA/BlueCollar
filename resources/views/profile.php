@@ -1,0 +1,107 @@
+<?php
+$title  = 'Perfil';
+$active = 'profile';
+
+ob_start();
+?>
+<header class="page__header">
+    <h1 class="page__title">Perfil</h1>
+    <p class="page__subtitle">Conta, faturação e pedido para ser profissional.</p>
+</header>
+
+<div class="notice notice--danger" role="alert" id="profile-erro" hidden>
+    <p id="profile-erro-texto"></p>
+</div>
+
+<p class="text-muted" id="profile-estado" aria-live="polite">A carregar…</p>
+
+<section class="card profile-section" aria-labelledby="conta-titulo">
+    <h2 class="profile-section__title" id="conta-titulo">Conta</h2>
+    <dl class="profile-data">
+        <dt>Nome</dt>
+        <dd id="profile-name">—</dd>
+        <dt>Email</dt>
+        <dd id="profile-email">—</dd>
+    </dl>
+</section>
+
+<section class="card profile-section" aria-labelledby="faturacao-titulo">
+    <div class="profile-section__header">
+        <h2 class="profile-section__title" id="faturacao-titulo">Dados de faturação</h2>
+        <button class="btn btn--ghost" type="button" id="billing-edit-button" hidden>Editar</button>
+    </div>
+
+    <dl class="profile-data" id="billing-view" hidden>
+        <dt>Nome para a fatura</dt>
+        <dd id="view-legal_name">—</dd>
+        <dt>NIF</dt>
+        <dd id="view-nif">—</dd>
+        <dt>Morada</dt>
+        <dd id="view-address">—</dd>
+        <dt>Código postal</dt>
+        <dd id="view-postal_code">—</dd>
+        <dt>Cidade</dt>
+        <dd id="view-city">—</dd>
+    </dl>
+
+    <form class="form" id="billing-form" novalidate hidden>
+        <div class="field">
+            <label class="label" for="legal-name">Nome para a fatura</label>
+            <input class="input" type="text" id="legal-name" name="legal_name" autocomplete="organization">
+        </div>
+
+        <div class="field">
+            <label class="label" for="nif">NIF</label>
+            <input class="input" type="text" id="nif" name="nif" inputmode="numeric" maxlength="9" autocomplete="off">
+            <p class="help">9 dígitos.</p>
+        </div>
+
+        <div class="field">
+            <label class="label" for="address">Morada</label>
+            <input class="input" type="text" id="address" name="address" autocomplete="street-address">
+        </div>
+
+        <div class="field">
+            <label class="label" for="postal-code">Código postal</label>
+            <input class="input" type="text" id="postal-code" name="postal_code" placeholder="0000-000" autocomplete="postal-code">
+            <p class="help">Formato 0000-000.</p>
+        </div>
+
+        <div class="field">
+            <label class="label" for="city">Cidade</label>
+            <input class="input" type="text" id="city" name="city" autocomplete="address-level2">
+        </div>
+
+        <div class="form__actions">
+            <button class="btn btn--primary" type="submit" id="billing-save-button">Guardar</button>
+            <button class="btn btn--ghost" type="button" id="billing-cancel-button">Cancelar</button>
+        </div>
+    </form>
+</section>
+
+<section class="card profile-section" aria-labelledby="profissional-titulo">
+    <h2 class="profile-section__title" id="profissional-titulo">Profissional</h2>
+
+    <p id="professional-status">A carregar…</p>
+
+    <form class="form" id="professional-form" novalidate hidden>
+        <div class="field">
+            <label class="label" for="trade-select">Especialidade</label>
+            <select class="input" id="trade-select" name="trade_id">
+                <option value="">Escolha uma especialidade</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label class="label" for="professional-city">Cidade</label>
+            <input class="input" type="text" id="professional-city" name="city" maxlength="100" autocomplete="address-level2">
+        </div>
+
+        <div class="form__actions">
+            <button class="btn btn--primary" type="submit" id="professional-submit">Pedir validação</button>
+        </div>
+    </form>
+</section>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/layouts/app.php';

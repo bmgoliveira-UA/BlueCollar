@@ -50,7 +50,7 @@ final class ReviewService
         $booking = $this->reviews->bookingInfo($bookingId);
         
         if($booking['professional_id'] === $clientId) {
-            throw new DomainException('Um profissional não pode availiar o seu próprio serviço');
+            throw new DomainException('Um profissional não pode avaliar o seu próprio serviço');
         }
 
         // Same message for "does not exist" and "not yours": no information leaks

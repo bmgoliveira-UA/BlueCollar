@@ -9,6 +9,7 @@ use DomainException;
 use PDOException;
 use Throwable;
 
+// Regras dos horários. $actorId é quem pede; só o dono da agenda altera os seus horários.
 final class TimeslotService
 {
     private const TYPES = ['disponivel', 'bloqueado'];
@@ -33,8 +34,14 @@ final class TimeslotService
     }
 
     // Times are UTC strings, already converted by the controller
-    public function create(int $professionalId, string $startsAt, string $endsAt, string $type): Timeslot
+    public function create(int $actorId, int $professionalId, string $startsAt, string $endsAt, string $type): Timeslot
     {
+        $this->assertOwner($actorId, $professionalId);
+
+        if (!$this->slots->isApprovedProfessional($professionalId)) {
+            throw new ForbiddenException('Só profissionais aprovados podem ter horários.');
+        }
+
         $this->assertValid($startsAt, $endsAt, $type);
         $this->assertNoOverlap($professionalId, $startsAt, $endsAt, null);
 
@@ -47,14 +54,23 @@ final class TimeslotService
         return $this->get($id);
     }
 
-    public function update(int $id, array $changes): Timeslot
+    public function update(int $actorId, int $id, array $changes): Timeslot
     {
         $current = $this->get($id);
+        $this->assertOwner($actorId, $current->professionalId);
         $this->assertNotBooked($id);
 
         $startsAt = $changes['starts_at'] ?? $current->startsAt;
         $endsAt   = $changes['ends_at'] ?? $current->endsAt;
         $type     = $changes['type'] ?? $current->type;
+
+        // Um horário gerado por regra só se bloqueia ou desbloqueia.
+        // Para mudar as horas, muda-se a regra semanal.
+        if ($current->ruleId !== null && ($startsAt !== $current->startsAt || $endsAt !== $current->endsAt)) {
+            throw new DomainException(
+                'Um horário semanal só pode ser bloqueado ou desbloqueado. Para mudar as horas, altere a regra semanal.'
+            );
+        }
 
         $this->assertValid($startsAt, $endsAt, $type);
         $this->assertNoOverlap($current->professionalId, $startsAt, $endsAt, $id);
@@ -68,10 +84,16 @@ final class TimeslotService
         return $this->get($id);
     }
 
-    public function delete(int $id): void
+    public function delete(int $actorId, int $id): void
     {
-        $this->get($id);
+        $current = $this->get($id);
+        $this->assertOwner($actorId, $current->professionalId);
         $this->assertNotBooked($id);
+
+        // Um horário gerado voltaria a ser criado na próxima leitura da agenda. Bloqueia-se em vez disso.
+        if ($current->ruleId !== null) {
+            throw new DomainException('Este horário vem da regra semanal. Bloqueie-o, ou altere a regra semanal.');
+        }
 
         $this->slots->delete($id);
     }
@@ -80,6 +102,13 @@ final class TimeslotService
     {
         return $this->slots->find($id)
             ?? throw new DomainException('Horário não encontrado.');
+    }
+
+    private function assertOwner(int $actorId, int $professionalId): void
+    {
+        if ($actorId !== $professionalId) {
+            throw new ForbiddenException('Só pode gerir a sua própria agenda.');
+        }
     }
 
     // UTC strings in the same format compare correctly as text

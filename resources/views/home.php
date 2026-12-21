@@ -1,12 +1,15 @@
 <?php
-/** @var \App\Models\User $user */
-/** @var string $csrf */
-?>
-<h1>Início</h1>
-<p>Olá, <?= htmlspecialchars($user->name, ENT_QUOTES, 'UTF-8') ?>.</p>
-<p>Papel: <?= htmlspecialchars($user->role, ENT_QUOTES, 'UTF-8') ?></p>
+$title  = 'Início';
+$active = 'inicio';
 
-<form method="post" action="<?= htmlspecialchars(\App\Support\Url::to('/logout')) ?>">
-    <input type="hidden" name="_token" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
-    <button type="submit">Sair</button>
-</form>
+ob_start();
+?>
+<header class="page__header">
+    <h1 class="page__title" id="home-greeting">A carregar…</h1>
+    <p class="page__subtitle" id="home-role"></p>
+</header>
+
+<a class="btn btn--primary" href="<?= htmlspecialchars(\App\Support\Url::to('/explore'), ENT_QUOTES, 'UTF-8') ?>">Explorar profissionais</a>
+<?php
+$content = ob_get_clean();
+require __DIR__ . '/layouts/app.php';

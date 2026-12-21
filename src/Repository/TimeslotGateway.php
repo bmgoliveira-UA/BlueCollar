@@ -8,7 +8,7 @@ use PDO;
 
 final class TimeslotGateway
 {
-    private const COLUMNS = 'id, professional_id, starts_at, ends_at, type';
+    private const COLUMNS = 'id, professional_id, starts_at, ends_at, type, availability_rule_id';
 
     public function __construct(private PDO $pdo) {}
 
@@ -81,8 +81,7 @@ final class TimeslotGateway
         return $stmt->rowCount();
     }
 
-    // True when a booking that is not cancelled or refused still uses this slot.
-    // It reads the bookings table, because that is where occupation lives.
+    // True when a booking that is not cancelled or refused still uses this slot
     public function hasActiveBooking(int $id): bool
     {
         $stmt = $this->pdo->prepare(
@@ -113,6 +112,18 @@ final class TimeslotGateway
         return (int) $stmt->fetchColumn() > 0;
     }
 
+    // True when the user has a professional profile that the admin has approved
+    public function isApprovedProfessional(int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM professionals
+             WHERE user_id = :id AND verification_status = 'aprovado'"
+        );
+        $stmt->execute(['id' => $userId]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
     private function hydrate(array $row): Timeslot
     {
         return new Timeslot(
@@ -121,6 +132,7 @@ final class TimeslotGateway
             $row['starts_at'],
             $row['ends_at'],
             $row['type'],
+            $row['availability_rule_id'] === null ? null : (int) $row['availability_rule_id'],
         );
     }
 }

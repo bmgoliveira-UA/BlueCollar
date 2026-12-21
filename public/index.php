@@ -62,6 +62,34 @@ if ($base !== '' && str_starts_with($path, $base . '/')) {
 }
 $path = rtrim($path, '/') ?: '/';
 
+// Ficheiros estáticos (CSS, JS, imagens) dentro de public/, sem rota para cada um.
+// Nunca serve ficheiros .php e só serve ficheiros que estejam dentro de public/.
+$staticPath = realpath(__DIR__ . $path);
+$extension  = strtolower(pathinfo((string) $staticPath, PATHINFO_EXTENSION));
+$mimeTypes  = [
+    'css'   => 'text/css; charset=UTF-8',
+    'js'    => 'application/javascript; charset=UTF-8',
+    'svg'   => 'image/svg+xml',
+    'png'   => 'image/png',
+    'jpg'   => 'image/jpeg',
+    'jpeg'  => 'image/jpeg',
+    'webp'  => 'image/webp',
+    'gif'   => 'image/gif',
+    'woff2' => 'font/woff2',
+];
+
+if (
+    $staticPath !== false
+    && is_file($staticPath)
+    && str_starts_with($staticPath, realpath(__DIR__) . DIRECTORY_SEPARATOR)
+    && isset($mimeTypes[$extension])
+) {
+    header('Content-Type: ' . $mimeTypes[$extension]);
+    header('Cache-Control: public, max-age=3600');
+    readfile($staticPath);
+    exit;
+}
+
 // Fixed pages first (login, home), then resources (/user, /booking, ...).
 // web.php returns a function, and this line calls it with the router and the connection.
 $router = new Router();
