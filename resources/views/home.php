@@ -9,7 +9,10 @@ ob_start();
     <p class="page__subtitle" id="home-role"></p>
 </header>
 
-<a class="btn btn--primary" href="<?= htmlspecialchars(\App\Support\Url::to('/explore'), ENT_QUOTES, 'UTF-8') ?>">Explorar profissionais</a>
+<div class="form__actions">
+    <a class="btn btn--primary" href="<?= htmlspecialchars(\App\Support\Url::to('/explore'), ENT_QUOTES, 'UTF-8') ?>">Explorar profissionais</a>
+    <a class="btn btn--ghost" href="<?= htmlspecialchars(\App\Support\Url::to('/chat'), ENT_QUOTES, 'UTF-8') ?>">Falar com o assistente</a>
+</div>
 <?php
 $content = ob_get_clean();
 require __DIR__ . '/layouts/app.php';

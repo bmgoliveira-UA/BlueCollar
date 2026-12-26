@@ -4,11 +4,13 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\Professional;
+use App\Repository\BannerGateway;
 use App\Repository\ProfessionalGateway;
 use App\Services\ForbiddenException;
 use App\Services\ProfessionalService;
 use App\Support\Request;
 use App\Support\Session;
+use App\Support\Storage;
 use DomainException;
 
 final class ProfessionalController
@@ -184,6 +186,26 @@ final class ProfessionalController
                     return;
                 }
 
+                if ($action === 'cancel') {
+                    try {
+                        $certificate = $this->professionals->cancel($userId, $actor);
+                    } catch (ForbiddenException $e) {
+                        $this->send(403, ['error' => $e->getMessage()]);
+                        return;
+                    } catch (DomainException $e) {
+                        $this->send(422, ['error' => $e->getMessage()]);
+                        return;
+                    }
+
+                    // O pedido já não existe: apaga-se também o certificado que tinha enviado
+                    if ($certificate !== null) {
+                        Storage::remove('certificates', $certificate);
+                    }
+
+                    $this->send(200, ['ok' => true, 'message' => 'pedido cancelado']);
+                    return;
+                }
+
                 if ($action === 'approve' || $action === 'reject') {
                     try {
                         $decided = $action === 'approve'
@@ -262,6 +284,7 @@ final class ProfessionalController
             'verification_status' => $p->verificationStatus,
             'vat_exempt'          => $p->vatExempt,
             'emergency_available' => $p->emergencyAvailable,
+            'has_banner'          => BannerGateway::locate($p->userId) !== null,
         ];
     }
 

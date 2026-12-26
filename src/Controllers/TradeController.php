@@ -129,18 +129,46 @@ final class TradeController
                 }
 
                 if ($action === 'delete') {
+                    // migrate_to (opcional): a especialidade que recebe os profissionais da apagada
+                    $migrateTo = null;
+
+                    if (isset($body['migrate_to'])) {
+                        $value = $body['migrate_to'];
+
+                        if (is_string($value) && ctype_digit($value)) {
+                            $value = (int) $value;
+                        }
+
+                        if (!is_int($value) || $value < 1) {
+                            $this->send(422, ['errors' => ['migrate_to must be a positive integer']]);
+                            return;
+                        }
+
+                        $migrateTo = $value;
+                    }
+
                     try {
-                        $this->trades->delete($actor, $id);
+                        $migrated = $this->trades->delete($actor, $id, $migrateTo);
                     } catch (ForbiddenException $e) {
                         // ForbiddenException extends DomainException, so it has to be caught first
                         $this->send(403, ['error' => $e->getMessage()]);
                         return;
                     } catch (DomainException $e) {
+                        // 422: o destino pedido não serve. Sem código: a especialidade está em uso.
+                        if ($e->getCode() === 422) {
+                            $this->send(422, ['error' => $e->getMessage()]);
+                            return;
+                        }
+
                         $this->send(409, ['error' => 'IN_USE', 'message' => $e->getMessage()]);
                         return;
                     }
 
-                    $this->send(200, ['ok' => true, 'message' => "especialidade $id apagada"]);
+                    $this->send(200, [
+                        'ok'       => true,
+                        'message'  => "especialidade $id apagada",
+                        'migrated' => $migrated,
+                    ]);
                     return;
                 }
 

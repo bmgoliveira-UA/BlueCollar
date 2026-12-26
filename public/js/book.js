@@ -1,5 +1,6 @@
 // Pedir marcação: mostra o profissional e os horários livres, e envia o pedido com POST /booking.
 // Lê com GET /professional/{id}, GET /user/{id}, GET /trade e GET /timeslot?professional_id={id}.
+// Se houver fotografia do problema, envia-a a seguir com POST /problem-photo?booking_id={id}.
 (function () {
     const userId = BCApi.session().userId;
 
@@ -18,6 +19,11 @@
     const slotList = document.getElementById('slot-list');
     const descriptionInput = document.getElementById('book-description');
     const submitButton = document.getElementById('book-submit');
+    const photoInput = document.getElementById('book-photo');
+    const bannerImage = document.getElementById('book-banner');
+    const professionalBox = document.getElementById('book-pro');
+    const avatarImage = document.getElementById('book-avatar');
+    const nameText = document.getElementById('book-name');
 
     // O profissional vem do endereço: /book?professional=ID
     const professionalId = Number(new URLSearchParams(window.location.search).get('professional'));
@@ -98,8 +104,16 @@
             ]);
 
             const trade = trades.find((item) => item.id === profile.trade_id);
-            professionalText.textContent = user.name + ' · '
-                + (trade ? trade.name : 'Sem ofício') + ' · ' + profile.city;
+            nameText.textContent = user.name;
+            professionalText.textContent = (trade ? trade.name : 'Sem ofício') + ' · ' + profile.city;
+            avatarImage.src = BCApi.avatarUrl(professionalId);
+            avatarImage.alt = 'Fotografia de ' + user.name;
+            professionalBox.hidden = false;
+
+            if (profile.has_banner === true) {
+                bannerImage.src = BCApi.bannerUrl(professionalId);
+                bannerImage.hidden = false;
+            }
 
             const available = freeSlots(slots);
             statusText.textContent = '';
@@ -149,10 +163,22 @@
         submitButton.disabled = true;
         try {
             // O cliente é sempre o utilizador com sessão iniciada: a API não o recebe do formulário
-            await BCApi.post('/booking', { timeslot_id: Number(selected.value), description });
+            const booking = await BCApi.post('/booking', { timeslot_id: Number(selected.value), description });
+            let message = 'Marcação pedida. Fica pendente até o profissional aceitar.';
+
+            // A marcação já está feita: se a fotografia falhar, avisa e não repete o pedido
+            const photo = photoInput.files[0];
+            if (photo) {
+                try {
+                    await BCApi.upload('/problem-photo?booking_id=' + booking.id, await BCApi.shrinkImage(photo));
+                } catch (error) {
+                    message += ' A fotografia não foi enviada (' + error.message
+                        + ') Pode juntá-la na página Marcações.';
+                }
+            }
 
             form.hidden = true;
-            successText.textContent = 'Marcação pedida. Fica pendente até o profissional aceitar.';
+            successText.textContent = message;
             successBox.hidden = false;
         } catch (error) {
             if (error.status === 401) {

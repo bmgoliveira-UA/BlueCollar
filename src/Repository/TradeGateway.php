@@ -70,6 +70,32 @@ final class TradeGateway
         return $stmt->rowCount();
     }
 
+    // Passa todos os profissionais de $from para $to e apaga $from. Ou faz tudo, ou não faz nada.
+    // Devolve quantos profissionais mudaram de especialidade.
+    public function deleteMigrating(int $from, int $to): int
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $move = $this->pdo->prepare('UPDATE professionals SET trade_id = :to WHERE trade_id = :from');
+            $move->execute(['to' => $to, 'from' => $from]);
+            $moved = $move->rowCount();
+
+            $delete = $this->pdo->prepare('DELETE FROM trades WHERE id = :id');
+            $delete->execute(['id' => $from]);
+
+            $this->pdo->commit();
+
+            return $moved;
+        } catch (\Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
     private function hydrate(array $row): Trade
     {
         return new Trade((int) $row['id'], $row['name']);

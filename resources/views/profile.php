@@ -17,6 +17,29 @@ ob_start();
 
 <section class="card profile-section" aria-labelledby="conta-titulo">
     <h2 class="profile-section__title" id="conta-titulo">Conta</h2>
+
+    <div class="banner-edit" id="banner-box" hidden>
+        <img class="banner" id="banner-img" alt="O seu banner" hidden>
+        <div class="banner-edit__actions">
+            <button class="btn btn--ghost" type="button" id="banner-choose">Enviar banner</button>
+            <button class="btn btn--ghost" type="button" id="banner-remove" hidden>Remover banner</button>
+        </div>
+        <input type="file" id="banner-file" accept="image/jpeg,image/png,image/webp" hidden>
+        <p class="help">JPEG, PNG ou WebP. Aparece no Explorar e na página de marcação.</p>
+    </div>
+
+    <div class="avatar-edit">
+        <img class="avatar avatar--lg" id="avatar-img" alt="A sua fotografia de perfil" width="96" height="96">
+        <div class="avatar-edit__body">
+            <div class="avatar-edit__actions">
+                <button class="btn btn--ghost" type="button" id="avatar-choose">Alterar fotografia</button>
+                <button class="btn btn--ghost" type="button" id="avatar-remove" hidden>Remover</button>
+            </div>
+            <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
+            <p class="help" id="avatar-help">JPEG, PNG ou WebP, até 2 MB. Fica quadrada.</p>
+        </div>
+    </div>
+
     <dl class="profile-data">
         <dt>Nome</dt>
         <dd id="profile-name">—</dd>
@@ -53,7 +76,7 @@ ob_start();
         <div class="field">
             <label class="label" for="nif">NIF</label>
             <input class="input" type="text" id="nif" name="nif" inputmode="numeric" maxlength="9" autocomplete="off">
-            <p class="help">9 dígitos.</p>
+            <p class="help">9 dígitos. Confirma-se o dígito de controlo.</p>
         </div>
 
         <div class="field">
@@ -63,8 +86,9 @@ ob_start();
 
         <div class="field">
             <label class="label" for="postal-code">Código postal</label>
-            <input class="input" type="text" id="postal-code" name="postal_code" placeholder="0000-000" autocomplete="postal-code">
-            <p class="help">Formato 0000-000.</p>
+            <input class="input" type="text" id="postal-code" name="postal_code" placeholder="0000-000"
+                   inputmode="numeric" maxlength="8" autocomplete="postal-code">
+            <p class="help" id="postal-help" aria-live="polite">Formato 0000-000. A cidade preenche-se sozinha.</p>
         </div>
 
         <div class="field">
@@ -84,6 +108,21 @@ ob_start();
 
     <p id="professional-status">A carregar…</p>
 
+    <div class="form__actions" id="professional-actions" hidden>
+        <button class="btn btn--ghost" type="button" id="professional-cancel">Cancelar pedido</button>
+    </div>
+
+    <div class="certificate" id="certificate-box" hidden>
+        <h3 class="certificate__title">Certificado profissional</h3>
+        <p class="text-muted" id="certificate-status" aria-live="polite">A verificar…</p>
+        <div class="form__actions">
+            <button class="btn btn--ghost" type="button" id="certificate-choose">Enviar certificado</button>
+            <button class="btn btn--ghost" type="button" id="certificate-view" hidden>Ver certificado</button>
+        </div>
+        <input type="file" id="certificate-file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" hidden>
+        <p class="help">PDF, JPEG ou PNG, até 2 MB. Só você e os administradores o veem.</p>
+    </div>
+
     <form class="form" id="professional-form" novalidate hidden>
         <div class="field">
             <label class="label" for="trade-select">Especialidade</label>
@@ -95,6 +134,13 @@ ob_start();
         <div class="field">
             <label class="label" for="professional-city">Cidade</label>
             <input class="input" type="text" id="professional-city" name="city" maxlength="100" autocomplete="address-level2">
+        </div>
+
+        <div class="field">
+            <label class="label" for="professional-certificate">Certificado profissional (opcional)</label>
+            <input class="input" type="file" id="professional-certificate"
+                   accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png">
+            <p class="help">PDF, JPEG ou PNG, até 2 MB. Também o pode enviar depois do pedido.</p>
         </div>
 
         <div class="form__actions">

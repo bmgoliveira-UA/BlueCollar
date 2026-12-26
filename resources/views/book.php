@@ -8,8 +8,18 @@ ob_start();
 ?>
 <header class="page__header">
     <h1 class="page__title">Pedir marcação</h1>
-    <p class="page__subtitle" id="book-professional"></p>
 </header>
+
+<section class="book-pro" id="book-pro" aria-label="Profissional escolhido" hidden>
+    <div class="pro-cover pro-cover--lg">
+        <div class="pro-cover__banner">
+            <img class="banner" id="book-banner" alt="" hidden>
+        </div>
+        <img class="avatar pro-cover__avatar" id="book-avatar" alt="">
+    </div>
+    <h2 class="book-pro__name" id="book-name"></h2>
+    <p class="book-pro__details text-muted" id="book-professional"></p>
+</section>
 
 <div class="notice notice--danger" role="alert" id="book-erro" hidden>
     <p id="book-erro-texto"></p>
@@ -32,6 +42,12 @@ ob_start();
         <label class="label" for="book-description">Descreva o serviço de que precisa</label>
         <textarea class="input" id="book-description" name="description" rows="4" maxlength="1000"></textarea>
         <p class="help">Até 1000 caracteres.</p>
+    </div>
+
+    <div class="field">
+        <label class="label" for="book-photo">Fotografia do problema (opcional)</label>
+        <input class="input" type="file" id="book-photo" accept="image/jpeg,image/png,image/webp">
+        <p class="help">JPEG, PNG ou WebP. Só você e o profissional a veem.</p>
     </div>
 
     <div class="form__actions">

@@ -137,6 +137,28 @@ final class ProfessionalService
         return $this->get($userId);
     }
 
+    // O próprio utilizador cancela o seu pedido enquanto estiver pendente. O perfil é apagado e
+    // o utilizador volta a ser só cliente, podendo pedir outra vez. Devolve o ficheiro do certificado
+    // que o pedido tinha (ou null), para quem chama o poder apagar do disco.
+    public function cancel(int $userId, int $actorId): ?string
+    {
+        if ($actorId !== $userId) {
+            throw new ForbiddenException('Só o próprio utilizador pode cancelar o seu pedido.');
+        }
+
+        $current = $this->get($userId);
+
+        if ($current->verificationStatus !== 'pendente') {
+            throw new DomainException('Só se pode cancelar um pedido que ainda está pendente.');
+        }
+
+        if ($this->professionals->deletePending($userId) !== 1) {
+            throw new DomainException('O pedido foi alterado entretanto. Tente novamente.');
+        }
+
+        return $current->certificateFile;
+    }
+
     private function requireAdmin(int $actorId): void
     {
         if (!$this->isAdmin($actorId)) {

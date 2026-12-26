@@ -10,21 +10,83 @@ use PDOException;
 
 final class UserService
 {
+    // After this many failed logins in one window the account refuses every login until the window ends
+    private const MAX_FAILURES = 5;
+    private const WINDOW_SECONDS = 900;
+
     public function __construct(private UserGateway $users) {}
 
-    // Login rule: same message for every failure, so accounts can't be discovered
+    // Login rule: same message for every failure, so accounts can't be discovered.
+    // Throws TooManyAttemptsException while the account is locked, even for the right password:
+    // otherwise the lock would not stop someone who is guessing.
     public function authenticate(string $email, string $password): User
     {
         $row = $this->users->findCredentialsByEmail($email);
+        $id  = $row === null ? null : (int) $row['id'];
+        $now = time();
+
+        if ($id !== null) {
+            $this->assertNotLocked($id, $now);
+        }
 
         if ($row === null
             || !(bool) $row['is_active']
             || !password_verify($password, $row['password_hash'])
         ) {
+            if ($id !== null) {
+                $this->recordFailure($id, $now);
+            }
+
             throw new DomainException('Email ou palavra-passe incorretos.');
         }
 
-        return $this->get((int) $row['id']);
+        $this->clearFailures($id);
+
+        return $this->get($id);
+    }
+
+    // The limit is an extra protection: if the columns are missing or the database fails for this check,
+    // the login goes on without it (and the error is logged) instead of locking everybody out.
+    private function assertNotLocked(int $id, int $now): void
+    {
+        try {
+            [$failures, $since] = $this->users->loginFailures($id);
+        } catch (PDOException $e) {
+            error_log('login limit: ' . $e->getMessage());
+            return;
+        }
+
+        if ($failures < self::MAX_FAILURES || $since === null) {
+            return;
+        }
+
+        $unlockAt = strtotime($since . ' UTC') + self::WINDOW_SECONDS;
+
+        if ($unlockAt > $now) {
+            throw new TooManyAttemptsException($unlockAt - $now);
+        }
+    }
+
+    private function recordFailure(int $id, int $now): void
+    {
+        try {
+            $this->users->recordLoginFailure(
+                $id,
+                gmdate('Y-m-d H:i:s', $now),
+                gmdate('Y-m-d H:i:s', $now - self::WINDOW_SECONDS)
+            );
+        } catch (PDOException $e) {
+            error_log('login limit: ' . $e->getMessage());
+        }
+    }
+
+    private function clearFailures(int $id): void
+    {
+        try {
+            $this->users->clearLoginFailures($id);
+        } catch (PDOException $e) {
+            error_log('login limit: ' . $e->getMessage());
+        }
     }
 
     /** @return User[] */

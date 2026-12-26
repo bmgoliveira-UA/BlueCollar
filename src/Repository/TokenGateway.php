@@ -29,11 +29,14 @@ final class TokenGateway
         ]);
     }
 
-    // Returns the user id if the token exists and has not expired
+    // Returns the user id if the token exists, has not expired and its user is still active
     public function findUserId(string $tokenHash, string $now): ?int
     {
         $stmt = $this->pdo->prepare(
-            'SELECT user_id FROM api_tokens WHERE token_hash = :token_hash AND expires_at > :now'
+            'SELECT t.user_id
+             FROM api_tokens t
+             JOIN users u ON u.id = t.user_id
+             WHERE t.token_hash = :token_hash AND t.expires_at > :now AND u.is_active = 1'
         );
         $stmt->execute(['token_hash' => $tokenHash, 'now' => $now]);
 

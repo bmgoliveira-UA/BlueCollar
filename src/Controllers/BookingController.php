@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Models\Booking;
 use App\Repository\BookingGateway;
+use App\Repository\ProblemPhotoGateway;
 use App\Services\BookingService;
 use App\Services\ForbiddenException;
 use App\Support\Request;
@@ -185,6 +186,7 @@ final class BookingController
             'ends_at'         => $this->local($b->endsAt),
             'cancelled_at'    => $this->local($b->cancelledAt),
             'cancel_reason'   => $b->cancelReason,
+            'has_photo'       => ProblemPhotoGateway::locate($b->id) !== null,
         ];
     }
 

@@ -21,22 +21,22 @@
    COMPONENTES (usados em várias páginas)
     5. Botões               .btn e variantes primary, secondary, ghost e danger
     6. Formulários          Campos, rótulos, ajuda, erros e linhas de botões
-    7. Cartões              .card, cabeçalhos, rodapés, pessoas e estatísticas
+    7. Cartões              .card, cabeçalhos, rodapés, pessoas, fotografias (.avatar) e estatísticas
     8. Estados              .badge, .notice e .empty
     9. Tabelas              .table-wrap e .table
    10. Diálogos             <dialog> para confirmações e formulários rápidos
    11. Notificações         .toast para confirmar ações
-   12. Conversa             Conversa com o assistente e cartão de proposta
+   12. Conversa             Conversa com o assistente (/chat) e cartão de proposta
 
    PÁGINAS
-   13. Todas as páginas     Cabeçalho, navegação e estrutura da página
+   13. Todas as páginas     Cabeçalho, navegação, sino de avisos e estrutura da página
    14. Entrar e Criar conta /login e /register
-   15. Explorar             /explore
+   15. Explorar             /explore, com favoritos
    16. Pedir marcação       /book
-   17. Marcações            /bookings
+   17. Marcações            /bookings, com os detalhes do trabalho
    18. Agenda               /schedule
    19. Perfil               /profile
-   20. Administração        /admin
+   20. Administração        /admin e /admin/trades
 
    GLOBAL
    21. Utilitários          Classes de apoio (texto, margens, ocultar)
@@ -594,6 +594,102 @@ a:hover {
 }
 
 
+/* Fotografia de perfil, redonda. Os tamanhos de ecrã são sm (listas), md (cartões) e lg (perfil).
+   A imagem vem de /avatar/{id}; sem fotografia, o servidor devolve um desenho neutro. */
+.avatar {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bc-surface-2);
+  border: 1px solid var(--bc-border);
+}
+
+.avatar--sm {
+  width: 40px;
+  height: 40px;
+}
+
+.avatar--md {
+  width: 48px;
+  height: 48px;
+}
+
+.avatar--lg {
+  width: 96px;
+  height: 96px;
+}
+
+/* Banner do profissional (/banner/{id}): faixa de 3 por 1, no Explorar, na marcação e no Perfil */
+.banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface-2);
+}
+
+.banner[hidden] {
+  display: none;
+}
+
+/* Capa do profissional (Explorar e Pedir marcação): o banner atrás, em segundo plano,
+   e a fotografia em destaque, sobreposta à margem de baixo */
+.pro-cover {
+  --cover-avatar: 6rem;
+  position: relative;
+  margin-bottom: var(--bc-space-3);
+  padding-bottom: calc(var(--cover-avatar) * 0.4);
+}
+
+.pro-cover--lg {
+  --cover-avatar: clamp(8rem, 34vw, 10rem);
+}
+
+.pro-cover__banner {
+  aspect-ratio: 3 / 1;
+  overflow: hidden;
+  border-radius: var(--bc-radius-lg);
+  background: linear-gradient(135deg, var(--bc-surface-2), var(--bc-primary-soft));
+}
+
+.pro-cover__banner .banner {
+  height: 100%;
+  border-radius: 0;
+}
+
+.pro-cover__avatar {
+  position: absolute;
+  bottom: 0;
+  left: var(--bc-space-4);
+  width: var(--cover-avatar);
+  height: var(--cover-avatar);
+  border: 4px solid #FFFFFF;
+  box-shadow: var(--bc-shadow);
+}
+
+.book-pro {
+  max-width: 36rem;
+  margin-top: var(--bc-space-4);
+  margin-bottom: var(--bc-space-5);
+}
+
+.book-pro[hidden] {
+  display: none;
+}
+
+.book-pro__name {
+  margin: 0;
+  font-size: var(--bc-text-2xl);
+  overflow-wrap: anywhere;
+}
+
+.book-pro__details {
+  margin: 0;
+}
+
+
 /* ==========================================================================
    8. ESTADOS
    .badge é uma etiqueta em forma de pílula, com contorno da cor do texto.
@@ -824,11 +920,12 @@ a:hover {
 
 /* ==========================================================================
    12. CONVERSA
-   Conversa com o assistente de IA (ainda sem página na web).
+   Conversa com o assistente de IA (página /chat).
    .chat é a área de conversa (role="log" no HTML, para os leitores de ecrã).
    As bolhas são .msg--user (direita) e .msg--assistant (esquerda).
    .proposal é o cartão de horário proposto, com o botão de confirmar.
    .chat-form é a linha de escrita, junto ao fundo.
+   .chat-suggestions são os pedidos de exemplo, antes da primeira mensagem.
    ========================================================================== */
 .chat {
   display: flex;
@@ -913,13 +1010,58 @@ a:hover {
   flex-shrink: 0;
 }
 
+.chat-form__field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Texto da mensagem: respeita as mudanças de linha e não leva a margem dos parágrafos */
+.msg__text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* "O assistente está a procurar…", enquanto a resposta não chega */
+.msg--typing {
+  color: var(--bc-muted);
+  font-style: italic;
+}
+
+.proposal__description {
+  margin: 0 0 var(--bc-space-3);
+  font-size: var(--bc-text-sm);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Depois de confirmar: a proposta deixa de ter botão */
+.proposal__done {
+  margin: 0;
+  font-weight: 600;
+  color: var(--bc-success);
+}
+
+/* Os exemplos mudam de linha em vez de deslizar na horizontal, porque o texto é longo */
+.chat-suggestions {
+  flex-wrap: wrap;
+  margin-top: var(--bc-space-3);
+  overflow-x: visible;
+}
+
+.chat-suggestions .chip {
+  padding-block: var(--bc-space-2);
+  text-align: left;
+  white-space: normal;
+}
+
 
 /* ==========================================================================
    13. TODAS AS PÁGINAS
    Cabeçalho (resources/views/components/header.php), navegação e estrutura
    da página (.page, título e subtítulo). O item ativo do menu usa
    aria-current="page", para leitores de ecrã e para o estilo.
-   .topbar, .nav e .brand são a versão anterior do cabeçalho.
+   .notify é o sino de avisos (public/js/notifications.js): botão com número
+   e painel por baixo. .topbar, .nav e .brand são a versão anterior do cabeçalho.
    ========================================================================== */
 .site-header {
   background: var(--bc-background);
@@ -977,6 +1119,126 @@ a:hover {
 
 .site-nav__logout:hover {
   border-color: #FFFFFF;
+}
+
+/* Fotografia do próprio utilizador, junto ao botão Sair (criada por app.js) */
+.site-nav__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bc-surface-2);
+  border: 1px solid var(--bc-border);
+}
+
+/* Sino de avisos */
+.notify {
+  position: relative;
+}
+
+.notify__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  color: #FFFFFF;
+  background: none;
+  border: 1px solid #B3B3B3;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.notify__button:hover,
+.notify__button[aria-expanded="true"] {
+  border-color: #FFFFFF;
+}
+
+/* Número de avisos por ver. Texto escuro sobre vermelho claro, para ter contraste */
+.notify__badge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: var(--bc-radius-pill);
+  background: var(--bc-danger);
+  color: var(--bc-background);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.notify__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 30;
+  width: min(22rem, 90vw);
+  padding: var(--bc-space-3) 0;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface);
+  box-shadow: var(--bc-shadow);
+}
+
+.notify__title {
+  margin: 0 var(--bc-space-4) var(--bc-space-2);
+  font-size: var(--bc-text-base);
+}
+
+.notify__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notify__item + .notify__item {
+  border-top: 1px solid var(--bc-border);
+}
+
+/* .site-nav a também se aplica aqui, por isso o seletor leva .site-nav para ganhar */
+.site-nav .notify__link {
+  display: block;
+  padding: var(--bc-space-3) var(--bc-space-4);
+  border-bottom: 0;
+  font-size: var(--bc-text-sm);
+}
+
+.site-nav .notify__link:hover {
+  background: var(--bc-surface-2);
+}
+
+/* As novidades (uma marcação mudou) têm uma barra azul à esquerda */
+.notify__item--event .notify__link {
+  border-left: 3px solid var(--bc-primary);
+}
+
+.notify__empty {
+  padding: var(--bc-space-3) var(--bc-space-4);
+  color: var(--bc-muted);
+  font-size: var(--bc-text-sm);
+}
+
+/* No telemóvel o painel ocupa a largura do cabeçalho, para não sair do ecrã */
+@media (max-width: 39.99rem) {
+  .site-header {
+    position: relative;
+  }
+
+  .notify {
+    position: static;
+  }
+
+  .notify__panel {
+    right: 1.25rem;
+    left: 1.25rem;
+    width: auto;
+  }
 }
 
 .page {
@@ -1205,6 +1467,8 @@ a:hover {
    (1, 2 ou 3 colunas), média das avaliações e etiqueta de urgências.
    .chips são filtros em pílula (links com aria-current ou botões com
    aria-pressed). No telemóvel deslizam na horizontal.
+   .fav-btn é o coração de favoritos de cada cartão; o botão "Só favoritos"
+   usa .filter-toggle (secção 17) e ocupa uma linha por baixo dos filtros.
    ========================================================================== */
 .explorar__filtros {
   display: grid;
@@ -1217,6 +1481,12 @@ a:hover {
   .explorar__filtros {
     grid-template-columns: 1fr 2fr;
   }
+}
+
+/* "Só favoritos" fica numa linha própria, por baixo dos dois filtros */
+.explorar__filtros .filter-toggle {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .chips {
@@ -1291,6 +1561,21 @@ a:hover {
   font-size: 1.125rem;
 }
 
+/* Fotografia e nome lado a lado */
+.prof-card__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  min-width: 0;
+}
+
+.prof-card__head .prof-card__name {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .prof-card__trade {
   margin: 0 0 0.25rem;
   color: #60A5FA;
@@ -1325,6 +1610,38 @@ a:hover {
   color: var(--bc-warning);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+/* Coração de favoritos, à direita do nome. Cheio e vermelho quando o profissional está guardado */
+.fav-btn {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--bc-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--bc-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--bc-transition), color var(--bc-transition), border-color var(--bc-transition);
+}
+
+.fav-btn:hover {
+  color: var(--bc-text);
+  background: var(--bc-surface-2);
+}
+
+.fav-btn[aria-pressed="true"] {
+  border-color: var(--bc-danger);
+  color: var(--bc-danger);
+}
+
+.fav-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* Etiqueta "Urgências" */
@@ -1437,7 +1754,8 @@ a:hover {
    17. MARCAÇÕES (/bookings)
    Botão "Trabalhos concluídos" (separa o histórico das restantes),
    um cartão por marcação com a cor do estado na margem esquerda,
-   ações (aceitar, recusar, cancelar, concluir), orçamento e avaliação.
+   ações (aceitar, recusar, cancelar, concluir), orçamento, avaliação e,
+   nas concluídas, os detalhes do trabalho (.booking-job) com a fatura.
    ========================================================================== */
 
 /* Botão "Trabalhos concluídos": as mesmas cores dos separadores de Entrar e
@@ -1705,6 +2023,47 @@ a:hover {
   justify-self: start;
 }
 
+/* Detalhes do trabalho concluído: valores, datas, dados fiscais e fatura */
+.booking-job {
+  margin-top: 1rem;
+}
+
+.job-details {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.75rem 0 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  background: var(--bc-surface-2);
+}
+
+.job-details__row {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.job-details dt {
+  color: var(--bc-muted);
+  font-size: var(--bc-text-sm);
+}
+
+.job-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .job-details__row {
+    grid-template-columns: 9rem 1fr;
+    gap: 0.75rem;
+  }
+}
+
+.booking-action--invoice .btn {
+  justify-self: start;
+}
+
 /* Avaliação */
 .booking-review {
   margin-top: 1rem;
@@ -1865,7 +2224,8 @@ a:hover {
 /* ==========================================================================
    19. PERFIL (/profile)
    Secções de dados da conta e de faturação, com a lista de dados
-   (.profile-data: rótulo e valor lado a lado a partir de 640px).
+   (.profile-data: rótulo e valor lado a lado a partir de 640px), a
+   fotografia de perfil (.avatar-edit) e o certificado profissional.
    ========================================================================== */
 .profile-section {
   padding: 1.5rem;
@@ -1912,10 +2272,66 @@ a:hover {
 }
 
 
+/* Banner do profissional, no topo do cartão da conta, por cima da fotografia */
+.banner-edit {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--bc-border);
+}
+
+.banner-edit .banner {
+  margin-bottom: 0.75rem;
+}
+
+.banner-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Fotografia de perfil com os botões ao lado */
+.avatar-edit {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.avatar-edit__body {
+  min-width: 0;
+}
+
+.avatar-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Certificado profissional, por baixo do estado do pedido */
+.certificate {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bc-border);
+}
+
+.certificate__title {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.certificate .help {
+  margin-top: 0.75rem;
+}
+
+
 /* ==========================================================================
-   20. ADMINISTRAÇÃO (/admin)
-   Profissionais (filtro por estado, aprovar e rejeitar) e especialidades
-   (adicionar, renomear e apagar).
+   20. ADMINISTRAÇÃO (/admin e /admin/trades)
+   Duas páginas com o mesmo sub-menu (.tabs). /admin: pedidos de profissional
+   (filtro por estado, certificado, aprovar e rejeitar). /admin/trades:
+   profissões (adicionar, renomear e apagar, com mudança dos profissionais
+   para outra profissão quando a que se apaga está em uso).
    ========================================================================== */
 .admin-section {
   margin-bottom: 1.5rem;
@@ -2026,6 +2442,38 @@ a:hover {
 .admin-trade:last-child {
   padding-bottom: 0;
   border-bottom: 0;
+}
+
+
+/* Sub-menu das duas páginas: usa .tabs, mas não precisa de ocupar a largura toda */
+.admin-tabs {
+  max-width: 28rem;
+}
+
+.admin-section__intro {
+  margin: 0 0 1rem;
+}
+
+/* Fotografia e nome do profissional */
+.admin-item__person {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Painel que aparece por baixo da profissão que se quer apagar e tem profissionais */
+.admin-migrate {
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--bc-border);
+  border-left: 3px solid var(--bc-warning);
+  border-radius: var(--bc-radius-sm);
+  background: var(--bc-surface-2);
+}
+
+.admin-migrate__text {
+  margin: 0 0 0.75rem;
 }
 
 

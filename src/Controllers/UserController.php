@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Repository\UserGateway;
 use App\Services\UserService;
 use DomainException;
+use App\Support\Nif;
 use App\Support\Request;
 use App\Support\Session;
 
@@ -186,8 +187,14 @@ final class UserController
             }
         }
 
-        if (isset($data['nif']) && !preg_match('/^\d{9}$/', (string) $data['nif'])) {
-            $errors[] = 'nif must have 9 digits';
+        if (isset($data['nif'])) {
+            $nif = (string) $data['nif'];
+
+            if (!preg_match('/^\d{9}$/', $nif)) {
+                $errors[] = 'nif must have 9 digits';
+            } elseif (!Nif::isValid($nif)) {
+                $errors[] = 'nif is not a valid Portuguese NIF';
+            }
         }
 
         if (isset($data['postal_code']) && !preg_match('/^\d{4}-\d{3}$/', (string) $data['postal_code'])) {

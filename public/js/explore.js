@@ -1,6 +1,7 @@
 // Explorar: lista os profissionais aprovados, com filtro por ofício e por texto (nome ou cidade),
-// e a média das avaliações de cada um.
-// Lê GET /professional, GET /trade, GET /user/{id} (para o nome) e GET /review?professional_id={id} (para a média).
+// a média das avaliações de cada um e os favoritos do utilizador.
+// Lê GET /professional, GET /trade, GET /user/{id} (para o nome), GET /review?professional_id={id} (para a média)
+// e GET /favorite. Age com POST /favorite (adicionar) e POST /favorite/{id} com a ação remove.
 // Usa textContent, nunca innerHTML.
 (function () {
     const statusBox = document.getElementById('explorar-estado');
@@ -10,6 +11,11 @@
     const tradeSelect = document.getElementById('filtro-oficio');
     const textInput = document.getElementById('filtro-texto');
     const list = document.getElementById('prof-list');
+    const favoritesToggle = document.getElementById('filtro-favoritos');
+    const favoritesCount = document.getElementById('favoritos-total');
+
+    // Sem token, app.js já redirecionou para o login
+    const me = Number(BCApi.session().userId);
 
     // Média com uma casa decimal: 4,5
     const averageFormat = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -20,12 +26,23 @@
     const userNames = new Map();
     const ratings = new Map(); // user_id → { total, average }
 
+    // Favoritos do utilizador (ids dos profissionais). Se não carregarem, o coração e o filtro não aparecem.
+    const favorites = new Set();
+    let favoritesReady = false;
+    let onlyFavorites = false;
+    // Profissionais com um pedido de favorito a meio: evita dois cliques seguidos
+    const savingFavorites = new Set();
+
     function showError(message) {
         errorText.textContent = message;
         errorBox.hidden = false;
     }
 
     function matches(professional) {
+        if (onlyFavorites && !favorites.has(professional.user_id)) {
+            return false;
+        }
+
         const trade = tradeSelect.value;
 
         if (trade !== '' && String(professional.trade_id) !== trade) {
@@ -77,6 +94,33 @@
         return rating;
     }
 
+    // Coração para guardar o profissional. O nome acessível é sempre o mesmo e aria-pressed diz o estado.
+    function updateFavoriteButton(button) {
+        const id = Number(button.dataset.professionalId);
+        const active = favorites.has(id);
+
+        button.setAttribute('aria-pressed', String(active));
+        button.title = active ? 'Remover dos favoritos' : 'Adicionar aos favoritos';
+        button.textContent = active ? '♥' : '♡';
+        button.disabled = savingFavorites.has(id);
+    }
+
+    function createFavoriteButton(professional) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'fav-btn';
+        button.dataset.professionalId = String(professional.user_id);
+        button.setAttribute('aria-label', 'Favorito: ' + (userNames.get(professional.user_id) ?? 'profissional'));
+        updateFavoriteButton(button);
+        return button;
+    }
+
+    function updateFavoritesBar() {
+        favoritesToggle.hidden = !favoritesReady;
+        favoritesToggle.setAttribute('aria-pressed', String(onlyFavorites));
+        favoritesCount.textContent = '(' + favorites.size + ')';
+    }
+
     function createCard(professional) {
         const card = document.createElement('article');
         card.className = 'prof-card card';
@@ -93,7 +137,41 @@
         city.className = 'prof-card__city';
         city.textContent = professional.city;
 
-        card.append(name, trade, city);
+        // Capa do cartão: a fotografia do profissional em destaque, por cima do banner.
+        // Sem banner fica uma faixa lisa; sem fotografia, o servidor devolve um desenho neutro.
+        const cover = document.createElement('div');
+        cover.className = 'pro-cover';
+
+        const strip = document.createElement('div');
+        strip.className = 'pro-cover__banner';
+
+        if (professional.has_banner === true) {
+            const banner = document.createElement('img');
+            banner.className = 'banner prof-card__banner';
+            banner.src = BCApi.bannerUrl(professional.user_id);
+            banner.alt = '';
+            banner.loading = 'lazy';
+            strip.appendChild(banner);
+        }
+
+        const avatar = document.createElement('img');
+        avatar.className = 'avatar pro-cover__avatar';
+        avatar.src = BCApi.avatarUrl(professional.user_id);
+        avatar.alt = '';
+        avatar.loading = 'lazy';
+
+        cover.append(strip, avatar);
+
+        const head = document.createElement('div');
+        head.className = 'prof-card__head';
+        head.appendChild(name);
+
+        // O próprio profissional não se guarda a si mesmo (a API não deixa)
+        if (favoritesReady && professional.user_id !== me) {
+            head.appendChild(createFavoriteButton(professional));
+        }
+
+        card.append(cover, head, trade, city);
 
         const rating = createRating(professional);
         if (rating) {
@@ -121,15 +199,24 @@
         return card;
     }
 
+    function emptyMessage() {
+        if (professionals.length === 0) {
+            return 'Ainda não há profissionais aprovados.';
+        }
+        if (onlyFavorites && favorites.size === 0) {
+            return 'Ainda não tem favoritos. Use o ♡ de um cartão para guardar um profissional.';
+        }
+        return 'Nenhum profissional corresponde à pesquisa.';
+    }
+
     function render() {
         list.replaceChildren();
+        updateFavoritesBar();
 
         const shown = professionals.filter(matches);
 
         if (shown.length === 0) {
-            statusBox.textContent = professionals.length === 0
-                ? 'Ainda não há profissionais aprovados.'
-                : 'Nenhum profissional corresponde à pesquisa.';
+            statusBox.textContent = emptyMessage();
             return;
         }
 
@@ -148,12 +235,83 @@
         });
     }
 
+    // Adiciona ou remove um favorito e atualiza o ecrã. Se a API disser que o estado já é o pedido
+    // (já estava guardado, ou já não estava), o ecrã passa a mostrar esse estado, sem erro.
+    async function toggleFavorite(id) {
+        if (savingFavorites.has(id)) {
+            return;
+        }
+
+        const wasFavorite = favorites.has(id);
+
+        savingFavorites.add(id);
+        errorBox.hidden = true;
+        refreshFavoriteButtons();
+
+        try {
+            if (wasFavorite) {
+                await BCApi.post('/favorite/' + id, { action: 'remove' });
+                favorites.delete(id);
+            } else {
+                await BCApi.post('/favorite', { professional_id: id });
+                favorites.add(id);
+            }
+        } catch (error) {
+            if (error.status === 401) {
+                window.location.replace(window.BC.api + '/login');
+                return;
+            }
+
+            if (wasFavorite && error.status === 404) {
+                favorites.delete(id);
+            } else if (!wasFavorite && error.status === 422 && error.message.includes('já está')) {
+                favorites.add(id);
+            } else {
+                showError(error.message);
+            }
+        } finally {
+            savingFavorites.delete(id);
+        }
+
+        // Com "Só favoritos" ligado, tirar um favorito faz o cartão sair da lista
+        if (onlyFavorites) {
+            render();
+        } else {
+            updateFavoritesBar();
+            refreshFavoriteButtons();
+        }
+    }
+
+    function refreshFavoriteButtons() {
+        list.querySelectorAll('.fav-btn').forEach(updateFavoriteButton);
+    }
+
+    list.addEventListener('click', (event) => {
+        const button = event.target.closest('.fav-btn');
+
+        if (button) {
+            toggleFavorite(Number(button.dataset.professionalId));
+        }
+    });
+
+    favoritesToggle.addEventListener('click', () => {
+        onlyFavorites = !onlyFavorites;
+        render();
+    });
+
     async function load() {
         try {
-            const [approved, trades] = await Promise.all([
+            // Os favoritos são opcionais: se falharem, a lista aparece sem coração e sem o filtro
+            const [approved, trades, savedFavorites] = await Promise.all([
                 BCApi.get('/professional'),
                 BCApi.get('/trade'),
+                BCApi.get('/favorite').catch(() => null),
             ]);
+
+            if (Array.isArray(savedFavorites)) {
+                savedFavorites.forEach((favorite) => favorites.add(Number(favorite.professional_id)));
+                favoritesReady = true;
+            }
 
             professionals = approved;
             trades.forEach((trade) => tradeNames.set(trade.id, trade.name));
@@ -205,6 +363,9 @@
             showError(error.message);
         }
     }
+
+    // Enter no campo de pesquisa não recarrega a página: os filtros já atuam enquanto se escreve
+    filters.addEventListener('submit', (event) => event.preventDefault());
 
     tradeSelect.addEventListener('change', render);
     textInput.addEventListener('input', render);

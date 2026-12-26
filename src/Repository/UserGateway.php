@@ -41,6 +41,41 @@ final class UserGateway
         return $row === false ? null : $row;
     }
 
+    // Login limit: failed logins in the current window and when that window started
+    public function loginFailures(int $id): array
+    {
+        $stmt = $this->pdo->prepare('SELECT failed_logins, first_failed_at FROM users WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
+
+        return $row === false ? [0, null] : [(int) $row['failed_logins'], $row['first_failed_at']];
+    }
+
+    // One statement, so two failures at the same time are both counted. A window older than
+    // $windowStart is over: this failure starts a new one. updated_at = updated_at keeps
+    // the column from changing: a wrong password is not a change to the account.
+    public function recordLoginFailure(int $id, string $now, string $windowStart): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE users
+             SET failed_logins   = IF(first_failed_at IS NULL OR first_failed_at <= :start_a, 1, failed_logins + 1),
+                 first_failed_at = IF(first_failed_at IS NULL OR first_failed_at <= :start_b, :now, first_failed_at),
+                 updated_at      = updated_at
+             WHERE id = :id'
+        );
+        $stmt->execute(['start_a' => $windowStart, 'start_b' => $windowStart, 'now' => $now, 'id' => $id]);
+    }
+
+    public function clearLoginFailures(int $id): void
+    {
+        // Only touches the row when there is something to clear, so a normal login writes nothing
+        $stmt = $this->pdo->prepare(
+            'UPDATE users SET failed_logins = 0, first_failed_at = NULL, updated_at = updated_at
+             WHERE id = :id AND (failed_logins <> 0 OR first_failed_at IS NOT NULL)'
+        );
+        $stmt->execute(['id' => $id]);
+    }
+
     public function findIdByEmail(string $email): ?int
     {
         $stmt = $this->pdo->prepare('SELECT id FROM users WHERE email = :email');
@@ -89,12 +124,29 @@ final class UserGateway
         return $stmt->rowCount();
     }
 
+    // Deactivating also ends every session of the user, so an old token does not come back to life
+    // if the account is activated again. Both statements go together or not at all.
     public function setActive(int $id, bool $active): int
     {
-        $stmt = $this->pdo->prepare('UPDATE users SET is_active = :active WHERE id = :id');
-        $stmt->execute(['active' => (int) $active, 'id' => $id]);
+        $this->pdo->beginTransaction();
 
-        return $stmt->rowCount();
+        try {
+            $stmt = $this->pdo->prepare('UPDATE users SET is_active = :active WHERE id = :id');
+            $stmt->execute(['active' => (int) $active, 'id' => $id]);
+            $changed = $stmt->rowCount();
+
+            if (!$active) {
+                $tokens = $this->pdo->prepare('DELETE FROM api_tokens WHERE user_id = :id');
+                $tokens->execute(['id' => $id]);
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+
+        return $changed;
     }
 
     // Column names are snake_case, model properties are camelCase: this is the mapping

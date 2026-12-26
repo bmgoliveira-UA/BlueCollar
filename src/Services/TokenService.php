@@ -23,6 +23,7 @@ final class TokenService
     }
 
     // Throws DomainException when the credentials are wrong (same check as the web login)
+    // and TooManyAttemptsException when the account is locked after too many failed logins
     public function login(string $email, string $password): array
     {
         $user = $this->users->authenticate($email, $password);

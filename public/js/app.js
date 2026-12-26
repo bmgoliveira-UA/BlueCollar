@@ -29,6 +29,19 @@
         });
     });
 
+    // Fotografia do próprio utilizador, junto ao botão Sair. Sem fotografia, o servidor devolve um desenho neutro.
+    const logoutButton = document.querySelector('.site-nav [data-logout]');
+
+    if (logoutButton && session.userId) {
+        const avatar = document.createElement('img');
+        avatar.className = 'site-nav__avatar';
+        avatar.src = BCApi.avatarUrl(session.userId);
+        avatar.alt = '';
+        avatar.width = 32;
+        avatar.height = 32;
+        logoutButton.before(avatar);
+    }
+
     // O menu vem do servidor, que só conhece o utilizador com o cookie da página.
     // Na primeira página depois de entrar, o cookie ainda não existia quando a página foi gerada.
     // Se o perfil for de profissional e a Agenda não aparecer, recarrega-se uma vez.

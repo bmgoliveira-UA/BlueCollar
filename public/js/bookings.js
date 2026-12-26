@@ -1,8 +1,12 @@
 // Marcações: lista as marcações do utilizador, como cliente e como profissional, as ações de cada uma,
-// o orçamento e a avaliação. O botão "Trabalhos concluídos" separa o histórico das restantes.
-// Lê com GET /booking, GET /quote, GET /review e GET /user/{id}.
-// Age com POST /booking/{id} (accept, refuse, cancel, complete), POST /quote (enviar), POST /quote/{id} (accept, reject)
-// e POST /review (avaliar uma marcação concluída).
+// o orçamento, a avaliação e, nas concluídas, os detalhes do trabalho e da fatura.
+// Os botões de estado separam as marcações (por exemplo, só as concluídas). O endereço /bookings?estado=pendente
+// abre a lista já filtrada (é o que os avisos usam).
+// Lê com GET /booking, GET /quote, GET /review, GET /completed-job e GET /user/{id}.
+// Age com POST /booking/{id} (accept, refuse, cancel, complete), POST /quote (enviar), POST /quote/{id} (accept, reject),
+// POST /review (avaliar uma marcação concluída) e POST /completed-job/{id} (set_invoice, referência da fatura).
+// Fotografia do problema: GET /problem-photo/{id} (ver), POST /problem-photo?booking_id={id} (enviar)
+// e POST /problem-photo/{id} (remove).
 (function () {
     const userId = BCApi.session().userId;
 
@@ -19,7 +23,7 @@
     const successBox = document.getElementById('bookings-sucesso');
     const successText = document.getElementById('bookings-sucesso-texto');
     const list = document.getElementById('booking-list');
-        const filterBar = document.getElementById('bookings-filtro');
+    const filterBar = document.getElementById('bookings-filtro');
 
     // Mensagem quando o filtro escolhido não tem marcações
     const EMPTY_MESSAGES = {
@@ -61,17 +65,23 @@
     // Mesmo limite que a API
     const COMMENT_MAX = 1000;
 
+    // A referência da fatura tem até 50 caracteres
+    const INVOICE_MAX = 50;
+
     const dayFormat = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const hourFormat = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit' });
     const moneyFormat = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
+    const rateFormat = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 2 });
 
     // Evita que dois cliques seguidos enviem o mesmo pedido
     let busy = false;
 
     // Últimos dados lidos da API: o botão volta a desenhar a lista sem novos pedidos
     let lastData = null;
-    // Estado escolhido nos botões: 'todas' ou um estado da marcação. Começa em 'todas'
-    let currentFilter = 'todas';
+    // Estado escolhido nos botões: 'todas' ou um estado da marcação.
+    // Começa no que vem no endereço (?estado=pendente), se for um estado válido, senão em 'todas'
+    const requestedFilter = new URLSearchParams(window.location.search).get('estado');
+    let currentFilter = requestedFilter && Object.keys(STATUS_LABELS).includes(requestedFilter) ? requestedFilter : 'todas';
 
     function showError(message) {
         successBox.hidden = true;
@@ -144,6 +154,11 @@
     function reviewsByBooking(response) {
         const reviews = Array.isArray(response) ? response : (response && response.reviews) || [];
         return new Map(reviews.map((review) => [review.booking_id, review]));
+    }
+
+    // GET /completed-job devolve os trabalhos concluídos de que faço parte, como cliente ou como profissional
+    function jobsByBooking(jobs) {
+        return new Map((Array.isArray(jobs) ? jobs : []).map((job) => [job.booking_id, job]));
     }
 
     // ★★★★☆, com o texto "4 de 5" para leitores de ecrã
@@ -428,6 +443,145 @@
         return section;
     }
 
+    // Uma linha dos detalhes: nome e valor
+    function detailRow(label, value) {
+        const row = document.createElement('div');
+        row.className = 'job-details__row';
+
+        const term = document.createElement('dt');
+        term.textContent = label;
+
+        const description = document.createElement('dd');
+        description.textContent = value;
+
+        row.append(term, description);
+        return row;
+    }
+
+    // "Nome · NIF 123456789 · Morada", só com o que existe
+    function describeParty(name, nif, address) {
+        return [name, nif ? 'NIF ' + nif : 'Sem NIF', address].filter(Boolean).join(' · ');
+    }
+
+    // Formulário do profissional para registar a referência da fatura (só uma vez, a API não deixa alterar)
+    function createInvoiceForm(job) {
+        const form = document.createElement('form');
+        form.className = 'booking-action booking-action--invoice';
+        form.dataset.action = 'invoice';
+        form.dataset.jobId = String(job.id);
+        form.noValidate = true;
+
+        const input = document.createElement('input');
+        input.className = 'input';
+        input.type = 'text';
+        input.id = 'invoice-' + job.id;
+        input.name = 'invoice';
+        input.maxLength = INVOICE_MAX;
+        input.placeholder = 'Ex.: FT 2026/15';
+        input.autocomplete = 'off';
+
+        const submit = document.createElement('button');
+        submit.type = 'submit';
+        submit.className = 'btn btn--primary';
+        submit.textContent = 'Guardar referência';
+
+        form.append(...field('Referência da fatura', input), submit);
+        return form;
+    }
+
+    // Detalhes do trabalho concluído: serviço, valores, datas, dados fiscais das duas partes e fatura.
+    // As duas partes veem o mesmo registo. Só o profissional regista a referência da fatura.
+    function createJobSection(booking, job, isProfessional) {
+        if (booking.status !== 'concluida' || !job) {
+            return null;
+        }
+
+        const details = document.createElement('details');
+        details.className = 'booking-disclosure booking-job';
+
+        const summary = document.createElement('summary');
+        summary.className = 'btn btn--ghost';
+        summary.textContent = 'Ver detalhes do trabalho';
+        details.appendChild(summary);
+
+        const rows = document.createElement('dl');
+        rows.className = 'job-details';
+
+        const vat = Number(job.vat_amount) === 0 && Number(job.vat_rate) === 0
+            ? 'Sem IVA'
+            : moneyFormat.format(Number(job.vat_amount)) + ' (' + rateFormat.format(Number(job.vat_rate)) + ' %)';
+
+        rows.append(
+            detailRow('Serviço', job.trade + ' · ' + job.description),
+            detailRow('Valor sem IVA', moneyFormat.format(Number(job.net_amount))),
+            detailRow('IVA', vat),
+            detailRow('Total', moneyFormat.format(Number(job.total_amount))),
+        );
+
+        if (job.started_at) {
+            rows.appendChild(detailRow('Início', formatDateTime(job.started_at)));
+        }
+        rows.append(
+            detailRow('Concluído', formatDateTime(job.completed_at)),
+            detailRow('Profissional', describeParty(job.professional_name, job.professional_nif, job.professional_address)),
+            detailRow('Cliente', describeParty(job.client_name, job.client_nif, job.client_address)),
+            detailRow('Fatura', job.invoice_reference ? job.invoice_reference : 'Ainda não registada'),
+        );
+        details.appendChild(rows);
+
+        if (isProfessional && !job.invoice_reference) {
+            details.appendChild(createInvoiceForm(job));
+        }
+
+        return details;
+    }
+
+    function photoButton(label, action, bookingId) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn--ghost';
+        button.dataset.photo = action;
+        button.dataset.bookingId = String(bookingId);
+        button.textContent = label;
+        return button;
+    }
+
+    // Fotografia do problema: as duas partes veem-na. Só o cliente a junta, troca ou apaga,
+    // e apenas enquanto a marcação está pendente ou aceite.
+    function createPhotoSection(booking, isProfessional) {
+        const canChange = !isProfessional && (booking.status === 'pendente' || booking.status === 'aceite');
+
+        if (!booking.has_photo && !canChange) {
+            return null;
+        }
+
+        const section = document.createElement('div');
+        section.className = 'booking-card__actions booking-photo';
+
+        if (booking.has_photo) {
+            section.appendChild(photoButton('Ver fotografia do problema', 'view', booking.id));
+        }
+
+        if (canChange) {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/jpeg,image/png,image/webp';
+            input.hidden = true;
+            input.dataset.bookingId = String(booking.id);
+
+            section.append(
+                photoButton(booking.has_photo ? 'Trocar fotografia' : 'Juntar fotografia', 'choose', booking.id),
+                input,
+            );
+
+            if (booking.has_photo) {
+                section.appendChild(photoButton('Apagar fotografia', 'remove', booking.id));
+            }
+        }
+
+        return section;
+    }
+
     // As ações seguem as regras do servidor: o profissional aceita, recusa e conclui; o cliente cancela
     function createActions(booking, isProfessional) {
         const wrap = document.createElement('div');
@@ -470,7 +624,7 @@
     }
 
     // Um cartão por marcação. Usa textContent, nunca innerHTML
-    function createCard(booking, names, quotes, reviews) {
+    function createCard(booking, names, quotes, reviews, jobs) {
         const isProfessional = booking.professional_id === me;
 
         const item = document.createElement('li');
@@ -514,9 +668,19 @@
             item.appendChild(reason);
         }
 
+        const photoSection = createPhotoSection(booking, isProfessional);
+        if (photoSection) {
+            item.appendChild(photoSection);
+        }
+
         const quoteSection = createQuoteSection(booking, quotes.get(booking.id) ?? null, isProfessional);
         if (quoteSection) {
             item.appendChild(quoteSection);
+        }
+
+        const jobSection = createJobSection(booking, jobs.get(booking.id) ?? null, isProfessional);
+        if (jobSection) {
+            item.appendChild(jobSection);
         }
 
         const reviewSection = createReviewSection(booking, reviews.get(booking.id) ?? null, isProfessional);
@@ -532,7 +696,7 @@
         return item;
     }
 
-        // Só um botão fica ligado de cada vez: aria-pressed diz o estado aos leitores de ecrã e dá a cor (CSS).
+    // Só um botão fica ligado de cada vez: aria-pressed diz o estado aos leitores de ecrã e dá a cor (CSS).
     // Cada botão mostra quantas marcações tem; "Todas" conta todas.
     function updateFilterBar(bookings) {
         filterBar.querySelectorAll('button[data-status]').forEach((button) => {
@@ -547,8 +711,8 @@
     }
 
     // Desenha a lista das marcações que correspondem ao filtro escolhido
-    function renderBookings(bookings, names, quotes, reviews) {
-        lastData = { bookings, names, quotes, reviews };
+    function renderBookings(bookings, names, quotes, reviews, jobs) {
+        lastData = { bookings, names, quotes, reviews, jobs };
         list.replaceChildren();
 
         // Sem marcações não há nada para filtrar
@@ -571,7 +735,7 @@
         }
 
         statusText.textContent = '';
-        shown.forEach((booking) => list.appendChild(createCard(booking, names, quotes, reviews)));
+        shown.forEach((booking) => list.appendChild(createCard(booking, names, quotes, reviews, jobs)));
     }
 
     // Escolher um estado volta a desenhar a lista com os dados já lidos, sem novos pedidos
@@ -585,7 +749,7 @@
         hideMessages();
 
         if (lastData) {
-            renderBookings(lastData.bookings, lastData.names, lastData.quotes, lastData.reviews);
+            renderBookings(lastData.bookings, lastData.names, lastData.quotes, lastData.reviews, lastData.jobs);
         }
     });
 
@@ -599,16 +763,17 @@
         });
     }
 
-    // Lê as marcações, os orçamentos, as avaliações e os nomes das outras partes
+    // Lê as marcações, os orçamentos, as avaliações, os trabalhos concluídos e os nomes das outras partes
     async function load() {
         statusText.textContent = 'A carregar…';
 
         try {
-            // Se os orçamentos ou as avaliações falharem, as marcações aparecem na mesma
-            const [bookings, quotes, reviews] = await Promise.all([
+            // Se os orçamentos, as avaliações ou os trabalhos falharem, as marcações aparecem na mesma
+            const [bookings, quotes, reviews, jobs] = await Promise.all([
                 BCApi.get('/booking'),
                 optional(BCApi.get('/quote')),
                 optional(BCApi.get('/review')),
+                optional(BCApi.get('/completed-job')),
             ]);
 
             // Um pedido por pessoa, mesmo que apareça em várias marcações
@@ -620,10 +785,10 @@
                 results[index].status === 'fulfilled' ? results[index].value.name : 'Nome indisponível',
             ]));
 
-            renderBookings(bookings, names, latestQuoteByBooking(quotes ?? []), reviewsByBooking(reviews));
+            renderBookings(bookings, names, latestQuoteByBooking(quotes ?? []), reviewsByBooking(reviews), jobsByBooking(jobs));
 
-            if (quotes === null || reviews === null) {
-                showError('Não foi possível carregar os orçamentos ou as avaliações. As marcações estão atualizadas.');
+            if (quotes === null || reviews === null || jobs === null) {
+                showError('Não foi possível carregar os orçamentos, as avaliações ou os detalhes dos trabalhos. As marcações estão atualizadas.');
             }
         } catch (error) {
             list.replaceChildren();
@@ -650,6 +815,11 @@
             await BCApi.post(path, body);
             showSuccess(doneMessage);
             await load();
+
+            // O sino do cabeçalho conta com o que acabou de mudar
+            if (window.BCNotify) {
+                window.BCNotify.refresh();
+            }
         } catch (error) {
             if (error.status === 401) {
                 redirectToLogin();
@@ -664,6 +834,62 @@
     function runAction(bookingId, body, doneMessage) {
         return runRequest('/booking/' + bookingId, body, doneMessage);
     }
+
+    // Envia a fotografia escolhida e volta a carregar a lista
+    async function sendPhoto(bookingId, file) {
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        hideMessages();
+
+        try {
+            await BCApi.upload('/problem-photo?booking_id=' + bookingId, await BCApi.shrinkImage(file));
+            showSuccess('Fotografia guardada.');
+            await load();
+        } catch (error) {
+            if (error.status === 401) {
+                redirectToLogin();
+                return;
+            }
+            showError(error.message);
+        } finally {
+            busy = false;
+        }
+    }
+
+    // Botões da fotografia: ver, escolher o ficheiro e apagar
+    async function handlePhoto(button) {
+        const bookingId = Number(button.dataset.bookingId);
+
+        if (button.dataset.photo === 'choose') {
+            button.parentElement.querySelector('input[type="file"]').click();
+        } else if (button.dataset.photo === 'remove') {
+            if (window.confirm('Apagar a fotografia do problema?')) {
+                runRequest('/problem-photo/' + bookingId, { action: 'remove' }, 'Fotografia apagada.');
+            }
+        } else {
+            hideMessages();
+            try {
+                await BCApi.openFile('/problem-photo/' + bookingId, 'problema-' + bookingId + '.jpg');
+            } catch (error) {
+                if (error.status === 401) {
+                    redirectToLogin();
+                    return;
+                }
+                showError(error.message);
+            }
+        }
+    }
+
+    list.addEventListener('change', (event) => {
+        const input = event.target;
+
+        if (input.type === 'file' && input.files[0]) {
+            sendPhoto(Number(input.dataset.bookingId), input.files[0]);
+        }
+    });
 
     // Valida o formulário do orçamento e envia-o. Devolve a mensagem de erro, ou null se foi enviado
     function submitQuote(form) {
@@ -726,8 +952,31 @@
         return null;
     }
 
+    // Valida a referência da fatura e envia-a. Devolve a mensagem de erro, ou null se foi enviada
+    function submitInvoice(form) {
+        const reference = form.elements.invoice.value.trim();
+
+        if (reference === '') {
+            return 'Escreva a referência da fatura.';
+        }
+        if (reference.length > INVOICE_MAX) {
+            return 'A referência pode ter até ' + INVOICE_MAX + ' caracteres.';
+        }
+
+        runRequest('/completed-job/' + Number(form.dataset.jobId),
+            { action: 'set_invoice', invoice_reference: reference },
+            'Referência da fatura guardada.');
+        return null;
+    }
+
     // Botões diretos: aceitar e recusar a marcação, aceitar e recusar o orçamento
     list.addEventListener('click', (event) => {
+        const photo = event.target.closest('button[data-photo]');
+        if (photo) {
+            handlePhoto(photo);
+            return;
+        }
+
         const quoteAction = event.target.closest('button[data-quote-action]');
         if (quoteAction) {
             const quoteId = Number(quoteAction.dataset.quoteId);
@@ -760,6 +1009,14 @@
 
         const form = event.target;
         const bookingId = Number(form.dataset.bookingId);
+
+        if (form.dataset.action === 'invoice') {
+            const problem = submitInvoice(form);
+            if (problem) {
+                showError(problem);
+            }
+            return;
+        }
 
         if (form.dataset.action === 'review') {
             const problem = submitReview(form);

@@ -21,6 +21,8 @@ ob_start();
         <label class="label" for="filtro-texto">Pesquisar</label>
         <input class="input" type="search" id="filtro-texto" name="texto" placeholder="Nome ou cidade" autocomplete="off">
     </div>
+
+    <button class="filter-toggle" type="button" id="filtro-favoritos" aria-pressed="false" hidden>Só favoritos <span class="filter-toggle__count" id="favoritos-total"></span></button>
 </form>
 
 <div class="notice notice--danger" role="alert" id="explorar-erro" hidden>

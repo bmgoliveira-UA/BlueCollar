@@ -28,6 +28,8 @@ final class PageController
     public function showBook(): void { $this->renderPage('book'); }
     // GET /bookings
     public function showBookings(): void { $this->renderPage('bookings'); }
+    // GET /chat
+    public function showChat(): void { $this->renderPage('chat'); }
     // GET /profile
     public function showProfile(): void { $this->renderPage('profile'); }
 
@@ -44,8 +46,19 @@ final class PageController
         $this->renderPage('schedule');
     }
 
-    // GET /admin: só para administradores
+    // GET /admin: pedidos de profissional, só para administradores
     public function showAdmin(): void
+    {
+        $this->renderAdminPage('admin');
+    }
+
+    // GET /admin/trades: gestão das profissões, só para administradores
+    public function showAdminTrades(): void
+    {
+        $this->renderAdminPage('admin-trades');
+    }
+
+    private function renderAdminPage(string $view): void
     {
         $userId = $this->access->userId();
 
@@ -54,7 +67,7 @@ final class PageController
             return;
         }
 
-        $this->renderPage('admin');
+        $this->renderPage($view);
     }
 
     private function redirect(string $path): void
@@ -62,12 +75,12 @@ final class PageController
         header('Location: ' . Url::to($path), true, 302);
     }
 
-    // Os scripts comuns, mais public/js/{vista}.js se esse ficheiro existir.
+    // Os scripts comuns (api, guarda da sessão e avisos), mais public/js/{vista}.js se esse ficheiro existir.
     // $isProfessional e $isAdmin decidem os itens Agenda e Administração do menu.
     // Para quem não tem esse perfil, o item não chega ao HTML.
     private function renderPage(string $view): void
     {
-        $scripts    = ['/js/api.js', '/js/app.js'];
+        $scripts    = ['/js/api.js', '/js/app.js', '/js/notifications.js'];
         $pageScript = '/js/' . $view . '.js';
 
         if (is_file(dirname(__DIR__, 2) . '/public' . $pageScript)) {

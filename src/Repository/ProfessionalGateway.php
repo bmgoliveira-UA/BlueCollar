@@ -89,6 +89,17 @@ final class ProfessionalGateway
         return array_map(fn(array $row) => $this->hydrate($row), $stmt->fetchAll());
     }
 
+    // Apaga o perfil só se ainda estiver pendente: um perfil já decidido não se cancela
+    public function deletePending(int $userId): int
+    {
+        $stmt = $this->pdo->prepare(
+            "DELETE FROM professionals WHERE user_id = :user_id AND verification_status = 'pendente'"
+        );
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->rowCount();
+    }
+
     // The role of an active user, or null if the user does not exist or is inactive
     public function userRole(int $userId): ?string
     {
