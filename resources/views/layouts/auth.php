@@ -9,6 +9,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · Blue Collar</title>
+    <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars(\App\Support\Url::to('/img/logo-icon.svg'), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="<?= htmlspecialchars(\App\Support\Url::to('/css/app.css'), ENT_QUOTES, 'UTF-8') ?>">
     <script>
         // Endereço base da aplicação, usado pelo JavaScript para chamar a API

@@ -41,7 +41,7 @@ ob_start();
             <button class="btn btn--ghost" type="button" id="banner-remove" hidden>Remover banner</button>
         </div>
         <input type="file" id="banner-file" accept="image/jpeg,image/png,image/webp" hidden>
-        <p class="help">O banner aparece no Explorar e na página de marcação.</p>
+        <p class="help">O banner aparece no Início e na página de marcação.</p>
     </div>
 
     <dl class="profile-data">

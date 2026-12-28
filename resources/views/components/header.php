@@ -7,7 +7,6 @@ $isAdmin = $isAdmin ?? false;
 $e = fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 $navItems = [
     'inicio'   => ['label' => 'Início',        'path' => '/home'],
-    'explore'  => ['label' => 'Explorar',      'path' => '/explore'],
     'chat'     => ['label' => 'Assistente',    'path' => '/chat'],
     'bookings' => ['label' => 'Marcações',     'path' => '/bookings'],
     'schedule' => ['label' => 'Agenda',        'path' => '/schedule', 'professional' => true],

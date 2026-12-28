@@ -22,8 +22,6 @@ final class PageController
 
     // GET /home
     public function showHome(): void { $this->renderPage('home'); }
-    // GET /explore
-    public function showExplore(): void { $this->renderPage('explore'); }
     // GET /book?professional=ID
     public function showBook(): void { $this->renderPage('book'); }
     // GET /bookings

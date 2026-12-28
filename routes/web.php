@@ -17,7 +17,6 @@ return function (Router $router, \PDO $pdo): void {
     $router->get('/login', fn() => $auth->showLogin());
     $router->get('/register', fn() => $auth->showRegister());
     $router->get('/home', fn() => $pages->showHome());
-    $router->get('/explore', fn() => $pages->showExplore());
     $router->get('/book', fn() => $pages->showBook());
     $router->get('/bookings', fn() => $pages->showBookings());
     $router->get('/chat', fn() => $pages->showChat());

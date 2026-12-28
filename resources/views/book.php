@@ -1,8 +1,8 @@
 <?php
 $title  = 'Pedir marcação';
-$active = 'explore';
+$active = 'inicio';
 
-$explore = htmlspecialchars(\App\Support\Url::to('/explore'), ENT_QUOTES, 'UTF-8');
+$home = htmlspecialchars(\App\Support\Url::to('/home'), ENT_QUOTES, 'UTF-8');
 
 ob_start();
 ?>
@@ -27,7 +27,7 @@ ob_start();
 
 <div class="notice notice--success" role="status" id="book-sucesso" hidden>
     <p id="book-sucesso-texto"></p>
-    <a class="btn btn--ghost" href="<?= $explore ?>">Voltar a Explorar</a>
+    <a class="btn btn--ghost" href="<?= $home ?>">Voltar ao Início</a>
 </div>
 
 <p class="text-muted" id="book-estado" aria-live="polite">A carregar…</p>
@@ -52,7 +52,7 @@ ob_start();
 
     <div class="form__actions">
         <button class="btn btn--primary" type="submit" id="book-submit">Pedir marcação</button>
-        <a class="btn btn--ghost" href="<?= $explore ?>">Voltar</a>
+        <a class="btn btn--ghost" href="<?= $home ?>">Voltar</a>
     </div>
 </form>
 <?php

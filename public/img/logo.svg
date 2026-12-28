@@ -2,9 +2,9 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="130.46718mm"
-   height="75.263344mm"
-   viewBox="0 0 130.46718 75.263344"
+   width="255.75813mm"
+   height="54.884689mm"
+   viewBox="0 0 255.75813 54.884689"
    version="1.1"
    id="svg1"
    xml:space="preserve"
@@ -24,8 +24,8 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="mm"
      inkscape:zoom="0.70110129"
-     inkscape:cx="151.19071"
-     inkscape:cy="211.80962"
+     inkscape:cx="543.43075"
+     inkscape:cy="275.99436"
      inkscape:window-width="1920"
      inkscape:window-height="998"
      inkscape:window-x="0"
@@ -36,12 +36,12 @@
      inkscape:label="Camada 1"
      inkscape:groupmode="layer"
      id="layer1"
-     transform="translate(-9.7664094,-11.574576)"><g
+     transform="translate(-3.72829,-11.574576)"><g
        id="g1"
-       style="fill:#ffffff"
-       transform="matrix(0.91977344,0,0,0.91977344,6.0169921,3.9476482)"><g
+       transform="translate(0.97136225)"
+       style="fill:#ffffff"><g
          id="g7"
-         transform="translate(3.4302105,-30.182662)"
+         transform="matrix(1.1287691,0,0,1.1287691,-32.20254,-32.61834)"
          style="fill:#ffffff"><path
            id="circle2"
            style="fill:#ffffff;stroke:none;stroke-width:0.328705;stroke-linecap:round;stroke-linejoin:round"
@@ -59,12 +59,12 @@
            id="path1"
            sodipodi:nodetypes="sscssssccssscs" /></g><text
          xml:space="preserve"
-         style="font-size:25.4px;line-height:5.2;font-family:'Myriad Pro';-inkscape-font-specification:'Myriad Pro';writing-mode:lr-tb;direction:ltr;fill:#ffffff;stroke-width:0.326001;stroke-linecap:round;stroke-linejoin:round"
-         x="7.9884171"
-         y="86.444244"
+         style="font-size:30.4154px;line-height:5.2;font-family:'Myriad Pro';-inkscape-font-specification:'Myriad Pro';writing-mode:lr-tb;direction:ltr;fill:#ffffff;stroke-width:0.390373;stroke-linecap:round;stroke-linejoin:round"
+         x="96.590355"
+         y="49.958885"
          id="text1"><tspan
            sodipodi:role="line"
            id="tspan1"
-           style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:25.4px;font-family:Manrope;-inkscape-font-specification:'Manrope Bold';fill:#ffffff;stroke-width:0.326"
-           x="7.9884171"
-           y="86.444244">Blue Collar</tspan></text></g></g></svg>
+           style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:30.4154px;font-family:Manrope;-inkscape-font-specification:'Manrope Bold';fill:#ffffff;stroke-width:0.390371"
+           x="96.590355"
+           y="49.958885">Blue Collar</tspan></text></g></g></svg>

@@ -89,7 +89,7 @@
     async function load() {
         if (!Number.isInteger(professionalId) || professionalId < 1) {
             statusText.textContent = '';
-            showError('Escolha um profissional na página Explorar.');
+            showError('Escolha um profissional na página Início.');
             return;
         }
 
