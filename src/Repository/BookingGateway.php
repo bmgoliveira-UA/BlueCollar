@@ -9,6 +9,8 @@ use Throwable;
 
 final class BookingGateway
 {
+    use AgendaLock;
+
     private const COLUMNS = 'id, client_id, professional_id, timeslot_id, status, description,
                              starts_at, ends_at, cancelled_at, cancelled_by, cancel_reason, created_at';
 
@@ -52,8 +54,17 @@ final class BookingGateway
         return array_map(fn(array $row) => $this->hydrate($row), $stmt->fetchAll());
     }
 
-    // Locks the slot until the transaction ends, so a second booking for the same slot waits here.
-    // The JOIN also returns the professional's verification status.
+    // Whose agenda the slot belongs to (a slot never changes professional), to know which lock to take
+    public function slotOwner(int $timeslotId): ?int
+    {
+        $stmt = $this->pdo->prepare('SELECT professional_id FROM timeslots WHERE id = :id');
+        $stmt->execute(['id' => $timeslotId]);
+        $id = $stmt->fetchColumn();
+
+        return $id === false ? null : (int) $id;
+    }
+
+    // Read inside withAgendaLock. The JOIN also returns the professional's verification status.
     public function lockSlot(int $timeslotId): ?array
     {
         $stmt = $this->pdo->prepare(
@@ -69,13 +80,14 @@ final class BookingGateway
         return $row === false ? null : $row;
     }
 
-    // FOR UPDATE reads the latest committed rows, not the snapshot of the transaction
+    // No FOR UPDATE here: inside withAgendaLock this already sees the latest bookings, and locking an
+    // empty range made bookings for different professionals deadlock each other
     public function hasLiveBooking(int $timeslotId): bool
     {
         $stmt = $this->pdo->prepare(
             "SELECT id FROM bookings
              WHERE timeslot_id = :id AND status NOT IN ('cancelada', 'recusada')
-             LIMIT 1 FOR UPDATE"
+             LIMIT 1"
         );
         $stmt->execute(['id' => $timeslotId]);
 

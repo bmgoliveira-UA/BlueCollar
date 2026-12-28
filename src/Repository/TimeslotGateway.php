@@ -8,9 +8,17 @@ use PDO;
 
 final class TimeslotGateway
 {
+    use AgendaLock;
+
     private const COLUMNS = 'id, professional_id, starts_at, ends_at, type, availability_rule_id';
 
     public function __construct(private PDO $pdo) {}
+
+    // O horário semanal escreve na tabela dos horários: quem procura vagas precisa primeiro de as repor
+    public function weeklyRules(): AvailabilityGateway
+    {
+        return new AvailabilityGateway($this->pdo);
+    }
 
     /** @return Timeslot[] */
     public function getAll(): array

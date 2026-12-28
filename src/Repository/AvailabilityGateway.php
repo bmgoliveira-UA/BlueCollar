@@ -9,6 +9,8 @@ use PDO;
 // Regras do horário semanal. Também escreve os horários que as regras geram (tabela timeslots).
 final class AvailabilityGateway
 {
+    use AgendaLock;
+
     private const COLUMNS = 'id, professional_id, weekday, start_time, end_time';
 
     public function __construct(private PDO $pdo) {}

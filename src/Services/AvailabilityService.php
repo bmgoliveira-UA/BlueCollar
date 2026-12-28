@@ -8,7 +8,7 @@ use App\Repository\AvailabilityGateway;
 use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
-use PDOException;
+use Throwable;
 
 // Horário semanal: uma regra (por exemplo, segunda 09:00–13:00) cria horários livres
 // para as próximas semanas. Esses horários são iguais aos pontuais, por isso a reserva
@@ -38,13 +38,36 @@ final class AvailabilityService
     {
         $this->assertOwner($actorId, $professionalId);
 
-        $list = $this->rules->getByProfessional($professionalId);
+        return $this->rules->withAgendaLock($professionalId, function () use ($professionalId): array {
+            $list = $this->rules->getByProfessional($professionalId);
 
-        foreach ($list as $rule) {
-            $this->fillWindow($rule);
+            foreach ($list as $rule) {
+                $this->fillWindow($rule);
+            }
+
+            return $list;
+        });
+    }
+
+    // Chamado quando um cliente procura vagas (marcação e assistente), para o horário semanal
+    // não se esgotar se o profissional passar muito tempo sem abrir a agenda.
+    // Uma falha aqui não pode impedir a leitura das vagas: fica no log.
+    public function refill(int $professionalId): void
+    {
+        try {
+            if (!$this->rules->isApprovedProfessional($professionalId)
+                || $this->rules->getByProfessional($professionalId) === []) {
+                return;
+            }
+
+            $this->rules->withAgendaLock($professionalId, function () use ($professionalId): void {
+                foreach ($this->rules->getByProfessional($professionalId) as $rule) {
+                    $this->fillWindow($rule);
+                }
+            });
+        } catch (Throwable $e) {
+            error_log('Horário semanal: não foi possível repor as vagas de ' . $professionalId . ': ' . $e->getMessage());
         }
-
-        return $list;
     }
 
     public function create(int $actorId, int $professionalId, int $weekday, string $startTime, string $endTime): AvailabilityRule
@@ -53,42 +76,52 @@ final class AvailabilityService
         $this->assertApproved($professionalId);
         $this->assertTimes($weekday, $startTime, $endTime);
 
-        $id   = $this->rules->create($professionalId, $weekday, $startTime . ':00', $endTime . ':00');
-        $rule = $this->get($id);
+        return $this->rules->withAgendaLock($professionalId, function () use ($professionalId, $weekday, $startTime, $endTime): AvailabilityRule {
+            $id   = $this->rules->create($professionalId, $weekday, $startTime . ':00', $endTime . ':00');
+            $rule = $this->get($id);
 
-        $this->fillWindow($rule);
+            $this->fillWindow($rule);
 
-        return $rule;
+            return $rule;
+        });
     }
 
     public function update(int $actorId, int $ruleId, array $changes): AvailabilityRule
     {
-        $current = $this->get($ruleId);
-        $this->assertOwner($actorId, $current->professionalId);
+        $owner = $this->get($ruleId)->professionalId;
+        $this->assertOwner($actorId, $owner);
 
-        $weekday   = (int) ($changes['weekday'] ?? $current->weekday);
-        $startTime = $changes['start_time'] ?? substr($current->startTime, 0, 5);
-        $endTime   = $changes['end_time'] ?? substr($current->endTime, 0, 5);
+        return $this->rules->withAgendaLock($owner, function () use ($ruleId, $changes): AvailabilityRule {
+            $current = $this->get($ruleId);
 
-        $this->assertTimes($weekday, $startTime, $endTime);
+            $weekday   = (int) ($changes['weekday'] ?? $current->weekday);
+            $startTime = $changes['start_time'] ?? substr($current->startTime, 0, 5);
+            $endTime   = $changes['end_time'] ?? substr($current->endTime, 0, 5);
 
-        // Saem os horários livres futuros desta regra. Os marcados ficam. Depois cria-se de novo.
-        $this->rules->deleteFreeSlotsOfRule($ruleId, $this->nowUtc());
-        $this->rules->update($ruleId, $weekday, $startTime . ':00', $endTime . ':00');
+            $this->assertTimes($weekday, $startTime, $endTime);
 
-        $rule = $this->get($ruleId);
-        $this->fillWindow($rule);
+            // Saem os horários livres futuros desta regra. Os marcados ficam. Depois cria-se de novo.
+            $this->rules->deleteFreeSlotsOfRule($ruleId, $this->nowUtc());
+            $this->rules->update($ruleId, $weekday, $startTime . ':00', $endTime . ':00');
 
-        return $rule;
+            $rule = $this->get($ruleId);
+            $this->fillWindow($rule);
+
+            return $rule;
+        });
     }
 
     public function delete(int $actorId, int $ruleId): void
     {
-        $current = $this->get($ruleId);
-        $this->assertOwner($actorId, $current->professionalId);
+        $owner = $this->get($ruleId)->professionalId;
+        $this->assertOwner($actorId, $owner);
 
-        $this->rules->deleteFreeSlotsOfRule($ruleId, $this->nowUtc());
-        $this->rules->delete($ruleId);
+        $this->rules->withAgendaLock($owner, function () use ($ruleId): void {
+            $this->get($ruleId); // pode ter sido apagada enquanto se esperava
+
+            $this->rules->deleteFreeSlotsOfRule($ruleId, $this->nowUtc());
+            $this->rules->delete($ruleId);
+        });
     }
 
     private function get(int $id): AvailabilityRule
@@ -98,6 +131,7 @@ final class AvailabilityService
     }
 
     // Cria as semanas em falta desta regra, de hoje até WEEKS_AHEAD semanas à frente.
+    // Só se chama dentro de withAgendaLock, para ninguém criar um horário entre a verificação e a escrita.
     // Uma ocorrência que se sobreponha a qualquer horário do profissional (livre, bloqueado ou marcado)
     // é saltada. Assim, um bloqueio feito à mão nunca é desfeito pela regra.
     private function fillWindow(AvailabilityRule $rule): void
@@ -128,14 +162,7 @@ final class AvailabilityService
                 continue;
             }
 
-            try {
-                $this->rules->createSlot($rule->professionalId, $startsAt, $endsAt, $rule->id);
-            } catch (PDOException $e) {
-                // 1062: outro pedido criou este horário entretanto. Não é erro.
-                if ((int) ($e->errorInfo[1] ?? 0) !== 1062) {
-                    throw $e;
-                }
-            }
+            $this->rules->createSlot($rule->professionalId, $startsAt, $endsAt, $rule->id);
         }
     }
 

@@ -9,6 +9,12 @@ final class AgentGateway
 {
     public function __construct(private PDO $pdo) {}
 
+    // O horário semanal escreve na tabela dos horários: quem procura vagas precisa primeiro de as repor
+    public function weeklyRules(): AvailabilityGateway
+    {
+        return new AvailabilityGateway($this->pdo);
+    }
+
     public function latestConversationId(int $userId): ?int
     {
         $stmt = $this->pdo->prepare(

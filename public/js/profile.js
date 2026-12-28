@@ -40,6 +40,8 @@
     const professionalCertificate = document.getElementById('professional-certificate');
     const professionalSubmit = document.getElementById('professional-submit');
 
+    const accountCover = document.getElementById('account-cover');
+    const bannerStrip = document.getElementById('banner-strip');
     const bannerBox = document.getElementById('banner-box');
     const bannerImage = document.getElementById('banner-img');
     const bannerChoose = document.getElementById('banner-choose');
@@ -333,6 +335,15 @@
 
     // ---------- Banner (só quem tem perfil de profissional) ----------
 
+    // Com perfil de profissional, a fotografia fica sobreposta ao banner, como no Explorar
+    function setCover(professional) {
+        accountCover.classList.toggle('pro-cover', professional);
+        accountCover.classList.toggle('pro-cover--lg', professional);
+        avatarImage.classList.toggle('pro-cover__avatar', professional);
+        bannerStrip.hidden = !professional;
+        bannerBox.hidden = !professional;
+    }
+
     function setBanner(exists) {
         if (exists) {
             bannerImage.src = BCApi.bannerUrl(userId, Date.now());
@@ -453,7 +464,7 @@
             + tradeName(profile.trade_id) + ' · ' + profile.city;
         professionalForm.hidden = true;
         professionalActions.hidden = profile.verification_status !== 'pendente';
-        bannerBox.hidden = false;
+        setCover(true);
         setBanner(profile.has_banner === true);
         certificateBox.hidden = false;
         loadCertificate();
@@ -464,7 +475,7 @@
         professionalStatus.textContent = 'Ainda não é profissional. Escolha a especialidade e a cidade e peça a validação.';
         professionalForm.hidden = false;
         professionalActions.hidden = true;
-        bannerBox.hidden = true;
+        setCover(false);
         certificateBox.hidden = true;
     }
 

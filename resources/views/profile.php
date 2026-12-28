@@ -18,26 +18,30 @@ ob_start();
 <section class="card profile-section" aria-labelledby="conta-titulo">
     <h2 class="profile-section__title" id="conta-titulo">Conta</h2>
 
+    <!-- Para um profissional, o JavaScript junta as classes da capa: fotografia sobre o banner -->
+    <div class="account-cover" id="account-cover">
+        <div class="pro-cover__banner" id="banner-strip" hidden>
+            <img class="banner" id="banner-img" alt="O seu banner" hidden>
+        </div>
+        <img class="avatar avatar--lg" id="avatar-img" alt="A sua fotografia de perfil" width="96" height="96">
+    </div>
+
+    <div class="avatar-edit">
+        <div class="avatar-edit__actions">
+            <button class="btn btn--ghost" type="button" id="avatar-choose">Alterar fotografia</button>
+            <button class="btn btn--ghost" type="button" id="avatar-remove" hidden>Remover fotografia</button>
+        </div>
+        <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
+        <p class="help" id="avatar-help">JPEG, PNG ou WebP, até 2 MB. Fica quadrada.</p>
+    </div>
+
     <div class="banner-edit" id="banner-box" hidden>
-        <img class="banner" id="banner-img" alt="O seu banner" hidden>
         <div class="banner-edit__actions">
             <button class="btn btn--ghost" type="button" id="banner-choose">Enviar banner</button>
             <button class="btn btn--ghost" type="button" id="banner-remove" hidden>Remover banner</button>
         </div>
         <input type="file" id="banner-file" accept="image/jpeg,image/png,image/webp" hidden>
-        <p class="help">JPEG, PNG ou WebP. Aparece no Explorar e na página de marcação.</p>
-    </div>
-
-    <div class="avatar-edit">
-        <img class="avatar avatar--lg" id="avatar-img" alt="A sua fotografia de perfil" width="96" height="96">
-        <div class="avatar-edit__body">
-            <div class="avatar-edit__actions">
-                <button class="btn btn--ghost" type="button" id="avatar-choose">Alterar fotografia</button>
-                <button class="btn btn--ghost" type="button" id="avatar-remove" hidden>Remover</button>
-            </div>
-            <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
-            <p class="help" id="avatar-help">JPEG, PNG ou WebP, até 2 MB. Fica quadrada.</p>
-        </div>
+        <p class="help">O banner aparece no Explorar e na página de marcação.</p>
     </div>
 
     <dl class="profile-data">

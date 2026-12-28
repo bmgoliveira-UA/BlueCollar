@@ -25,6 +25,8 @@ final class TimeslotService
     /** @return Timeslot[] */
     public function listForProfessional(int $professionalId): array
     {
+        (new AvailabilityService($this->slots->weeklyRules()))->refill($professionalId);
+
         return $this->slots->getByProfessional($professionalId);
     }
 
@@ -43,10 +45,13 @@ final class TimeslotService
         }
 
         $this->assertValid($startsAt, $endsAt, $type);
-        $this->assertNoOverlap($professionalId, $startsAt, $endsAt, null);
 
         try {
-            $id = $this->slots->create($professionalId, $startsAt, $endsAt, $type);
+            $id = $this->slots->withAgendaLock($professionalId, function () use ($professionalId, $startsAt, $endsAt, $type): int {
+                $this->assertNoOverlap($professionalId, $startsAt, $endsAt, null);
+
+                return $this->slots->create($professionalId, $startsAt, $endsAt, $type);
+            });
         } catch (PDOException $e) {
             throw $this->translate($e);
         }
@@ -56,27 +61,32 @@ final class TimeslotService
 
     public function update(int $actorId, int $id, array $changes): Timeslot
     {
-        $current = $this->get($id);
-        $this->assertOwner($actorId, $current->professionalId);
-        $this->assertNotBooked($id);
-
-        $startsAt = $changes['starts_at'] ?? $current->startsAt;
-        $endsAt   = $changes['ends_at'] ?? $current->endsAt;
-        $type     = $changes['type'] ?? $current->type;
-
-        // Um horário gerado por regra só se bloqueia ou desbloqueia.
-        // Para mudar as horas, muda-se a regra semanal.
-        if ($current->ruleId !== null && ($startsAt !== $current->startsAt || $endsAt !== $current->endsAt)) {
-            throw new DomainException(
-                'Um horário semanal só pode ser bloqueado ou desbloqueado. Para mudar as horas, altere a regra semanal.'
-            );
-        }
-
-        $this->assertValid($startsAt, $endsAt, $type);
-        $this->assertNoOverlap($current->professionalId, $startsAt, $endsAt, $id);
+        $owner = $this->get($id)->professionalId;
+        $this->assertOwner($actorId, $owner);
 
         try {
-            $this->slots->update($id, $startsAt, $endsAt, $type);
+            $this->slots->withAgendaLock($owner, function () use ($id, $changes): void {
+                // Read again under the lock: this is the slot as it is now, and nobody can book it meanwhile
+                $current = $this->get($id);
+                $this->assertNotBooked($id);
+
+                $startsAt = $changes['starts_at'] ?? $current->startsAt;
+                $endsAt   = $changes['ends_at'] ?? $current->endsAt;
+                $type     = $changes['type'] ?? $current->type;
+
+                // Um horário gerado por regra só se bloqueia ou desbloqueia.
+                // Para mudar as horas, muda-se a regra semanal.
+                if ($current->ruleId !== null && ($startsAt !== $current->startsAt || $endsAt !== $current->endsAt)) {
+                    throw new DomainException(
+                        'Um horário semanal só pode ser bloqueado ou desbloqueado. Para mudar as horas, altere a regra semanal.'
+                    );
+                }
+
+                $this->assertValid($startsAt, $endsAt, $type);
+                $this->assertNoOverlap($current->professionalId, $startsAt, $endsAt, $id);
+
+                $this->slots->update($id, $startsAt, $endsAt, $type);
+            });
         } catch (PDOException $e) {
             throw $this->translate($e);
         }
@@ -86,16 +96,20 @@ final class TimeslotService
 
     public function delete(int $actorId, int $id): void
     {
-        $current = $this->get($id);
-        $this->assertOwner($actorId, $current->professionalId);
-        $this->assertNotBooked($id);
+        $owner = $this->get($id)->professionalId;
+        $this->assertOwner($actorId, $owner);
 
-        // Um horário gerado voltaria a ser criado na próxima leitura da agenda. Bloqueia-se em vez disso.
-        if ($current->ruleId !== null) {
-            throw new DomainException('Este horário vem da regra semanal. Bloqueie-o, ou altere a regra semanal.');
-        }
+        $this->slots->withAgendaLock($owner, function () use ($id): void {
+            $current = $this->get($id);
+            $this->assertNotBooked($id);
 
-        $this->slots->delete($id);
+            // Um horário gerado voltaria a ser criado na próxima leitura da agenda. Bloqueia-se em vez disso.
+            if ($current->ruleId !== null) {
+                throw new DomainException('Este horário vem da regra semanal. Bloqueie-o, ou altere a regra semanal.');
+            }
+
+            $this->slots->delete($id);
+        });
     }
 
     private function get(int $id): Timeslot

@@ -26,7 +26,7 @@ final class BookingController
 
     public function processRequest(string $method, ?string $id): void
     {
-        // Every booking endpoint needs a logged-in user. Tokens will replace this for the APK.
+        // Every booking endpoint needs a logged-in user (web session or app token).
         $actor = Session::userId();
 
         if ($actor === null) {

@@ -125,7 +125,7 @@ final class AgentService
                     'id'        => (int) $s['id'],
                     'starts_at' => Time::toLocal($s['starts_at']),
                     'ends_at'   => Time::toLocal($s['ends_at']),
-                ], $this->agent->freeSlots((int) $args['professional_id']))];
+                ], $this->freeSlots((int) $args['professional_id']))];
 
             case 'propose_booking':
                 if (!$this->isId($args['timeslot_id'] ?? null)) {
@@ -159,6 +159,14 @@ final class AgentService
             default:
                 return ['error' => 'Ferramenta desconhecida.'];
         }
+    }
+
+    // Vagas livres de um profissional, já com o horário semanal reposto
+    private function freeSlots(int $professionalId): array
+    {
+        (new AvailabilityService($this->agent->weeklyRules()))->refill($professionalId);
+
+        return $this->agent->freeSlots($professionalId);
     }
 
     private function systemPrompt(): string

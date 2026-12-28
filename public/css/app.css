@@ -689,6 +689,11 @@ a:hover {
   margin: 0;
 }
 
+/* Marcação aceite que ainda não começou */
+.booking-card__wait {
+  margin: 0;
+}
+
 
 /* ==========================================================================
    8. ESTADOS
@@ -2272,15 +2277,16 @@ a:hover {
 }
 
 
-/* Banner do profissional, no topo do cartão da conta, por cima da fotografia */
-.banner-edit {
-  margin-bottom: 1.25rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--bc-border);
+/* Fotografia e, para um profissional, o banner por trás (ver .pro-cover) */
+.account-cover {
+  max-width: 36rem;
+  margin-bottom: var(--bc-space-3);
 }
 
-.banner-edit .banner {
-  margin-bottom: 0.75rem;
+.banner-edit {
+  margin-bottom: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bc-border);
 }
 
 .banner-edit__actions {
@@ -2290,16 +2296,9 @@ a:hover {
   margin-bottom: 0.5rem;
 }
 
-/* Fotografia de perfil com os botões ao lado */
+/* Botões da fotografia de perfil */
 .avatar-edit {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
   margin-bottom: 1.25rem;
-}
-
-.avatar-edit__body {
-  min-width: 0;
 }
 
 .avatar-edit__actions {

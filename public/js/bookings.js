@@ -596,6 +596,15 @@
         }
 
         if (booking.status === 'aceite' && isProfessional) {
+            // Só se conclui depois de o serviço começar (o servidor recusa antes disso)
+            if (booking.starts_at && new Date(booking.starts_at) > new Date()) {
+                const wait = document.createElement('p');
+                wait.className = 'booking-card__wait text-muted';
+                wait.textContent = 'Pode concluir o serviço a partir de ' + formatDateTime(booking.starts_at) + '.';
+                wrap.appendChild(wait);
+                return wrap;
+            }
+
             wrap.appendChild(disclosure('Concluir', createActionForm('complete', booking.id, {
                 name: 'amount',
                 labelText: 'Valor sem IVA, em € (pode deixar vazio se houver orçamento aceite)',

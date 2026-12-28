@@ -32,7 +32,11 @@ final class BookingService
     // $clientId is always the logged-in user, passed in by the controller, never read from the body
     public function create(int $clientId, int $timeslotId, string $description): Booking
     {
-        $id = $this->bookings->transaction(function () use ($clientId, $timeslotId, $description): int {
+        $professionalId = $this->bookings->slotOwner($timeslotId)
+            ?? throw new DomainException('Horário não encontrado.');
+
+        // Under the agenda lock the slot cannot be booked, blocked, moved or deleted by another request
+        $id = $this->bookings->withAgendaLock($professionalId, function () use ($clientId, $timeslotId, $description): int {
             $slot = $this->bookings->lockSlot($timeslotId)
                 ?? throw new DomainException('Horário não encontrado.');
 
@@ -92,7 +96,7 @@ final class BookingService
         return $this->professionalMove($id, $actorId, 'pendente', 'recusada');
     }
 
-    private const VAT_RATE = 23; // continental standard rate: confirm before delivery
+    private const VAT_RATE = 23; // taxa normal de IVA no continente
 
 public function complete(int $id, int $actorId, ?string $netAmount): Booking
 {
@@ -103,6 +107,10 @@ public function complete(int $id, int $actorId, ?string $netAmount): Booking
     }
     if ($booking->status !== 'aceite') {
         throw new DomainException('Esta marcação não pode passar de aceite a concluida.');
+    }
+    // Um serviço só se conclui depois de começar. As duas datas estão em UTC, no mesmo formato.
+    if ($booking->startsAt !== null && $booking->startsAt > gmdate('Y-m-d H:i:s')) {
+        throw new DomainException('Só pode concluir o serviço depois da hora marcada.');
     }
 
     // Status change and fiscal record succeed together or not at all
